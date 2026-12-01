@@ -12,7 +12,8 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          {/* 1. Trang Landing công khai */}
+          {/* Trang gốc và đường dẫn đầy đủ đều mở landing công khai. */}
+          <Route path="/" element={<TrangChu />} />
           <Route path="/trang-chu" element={<TrangChu />} />
 
           {/* 2. Trang Đăng nhập / Đăng ký công khai */}
