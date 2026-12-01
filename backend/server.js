@@ -51,6 +51,17 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 // Phục vụ ảnh tĩnh đã upload (đặt trước middleware bắt lỗi 404)
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
+// Serverless functions không chạy khoiDongServer(), vì vậy mở (hoặc tái sử dụng)
+// kết nối MongoDB ngay trước khi xử lý mỗi request.
+app.use(async (req, res, next) => {
+  try {
+    await ketNoiDatabase();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.get('/api/health', (req, res) => {
   const databaseConnected = mongoose.connection.readyState === 1;
   if (!databaseConnected) {
@@ -101,4 +112,6 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, khoiDongServer };
+// Vercel nhận Express app làm export mặc định; giữ hàm khởi động để chạy local.
+module.exports = app;
+module.exports.khoiDongServer = khoiDongServer;
