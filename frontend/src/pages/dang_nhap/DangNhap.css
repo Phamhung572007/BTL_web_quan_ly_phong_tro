@@ -126,6 +126,17 @@
   text-align: center;
 }
 
+.auth-success {
+  background-color: #effaf3;
+  border: 1px solid #bbebca;
+  color: #18733a;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
 .auth-form {
   display: flex;
   flex-direction: column;
@@ -170,6 +181,37 @@
 
 .auth-input::placeholder {
   color: #94a3b8;
+}
+
+.auth-input:read-only {
+  color: #64748b;
+  cursor: default;
+}
+
+.auth-otp-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -6px;
+}
+
+.auth-text-btn {
+  border: 0;
+  padding: 4px 0;
+  background: none;
+  color: #071a95;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.auth-text-btn:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.auth-text-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .auth-eye-btn {

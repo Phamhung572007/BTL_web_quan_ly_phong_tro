@@ -11,6 +11,8 @@ Project hợp nhất phần quản lý của Thành viên 2 với backend, đăn
 
 Backend đọc cấu hình từ `backend/.env`. Tạo file này từ `backend/.env.example` rồi điền `MONGODB_URI` và `JWT_SECRET`. Bản làm việc hiện tại đã có file `backend/.env` cục bộ trỏ tới Atlas; file này bị Git bỏ qua và không được commit.
 
+Để gửi mã xác minh email khi đăng ký, cấu hình `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` và `EMAIL_OTP_SECRET` trong `backend/.env`. Dùng địa chỉ gửi đã xác minh ở nhà cung cấp SMTP; `EMAIL_OTP_SECRET` cần dài tối thiểu 32 ký tự. Không đưa thông tin SMTP thật lên GitHub.
+
 Frontend mặc định gọi API tại `http://localhost:5000/api`. Nếu backend chạy địa chỉ khác, đặt `VITE_API_URL` trong `frontend/.env` theo mẫu `frontend/.env.example`.
 
 ## Cài đặt

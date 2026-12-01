@@ -87,12 +87,15 @@ Response danh sách giữ `data` là mảng và thêm `meta` gồm `page`, `limi
 
 | Phương thức | Đường dẫn API | Chức năng |
 |---|---|---|
-| POST | `/dang-ky` | Đăng ký tài khoản |
+| POST | `/dang-ky/gui-ma` | Gửi mã OTP xác minh email; tạo bản đăng ký chờ |
+| POST | `/dang-ky/xac-minh` | Xác minh OTP, tạo tài khoản và trả JWT |
 | POST | `/dang-nhap` | Đăng nhập |
 | GET | `/tai-khoan` | Lấy thông tin tài khoản hiện tại |
 | PUT | `/tai-khoan` | Cập nhật thông tin cá nhân |
 | PUT | `/doi-mat-khau` | Đổi mật khẩu |
 | POST | `/dang-xuat` | Đăng xuất |
+
+Đăng ký gửi lần lượt hai yêu cầu: `/dang-ky/gui-ma` nhận `hoTen`, `email`, `matKhau`, `soDienThoai`, `vaiTro`; `/dang-ky/xac-minh` nhận `email`, `maXacMinh` (6 chữ số). Tài khoản chỉ được tạo sau khi email được xác minh. Backend cần cấu hình SMTP và `EMAIL_OTP_SECRET` trong `backend/.env`.
 
 ### Hợp đồng đăng nhập và tài khoản hiện tại cho Frontend
 
