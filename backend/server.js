@@ -22,17 +22,17 @@ const cacRouteHung = [
 // Hùng sở hữu điểm nối chung; nghiệp vụ bên trong các router này do thành viên 2/3 thực hiện.
 // Router rỗng chưa được mount để backend vẫn chạy trong lúc các module đang phát triển.
 const cacRouteThanhVien = [
-  ['/api/day-tro', './routes/day_tro_routes', 'Thành viên 2'],
-  ['/api/phong-tro', './routes/phong_tro_routes', 'Thành viên 2'],
-  ['/api/hop-dong', './routes/hop_dong_routes', 'Thành viên 2'],
-  ['/api/tin-dang', './routes/tin_dang_routes', 'Thành viên 2'],
-  ['/api/tai-khoan', './routes/tai_khoan_routes', 'Thành viên 3'],
-  ['/api/nguoi-thue', './routes/nguoi_thue_routes', 'Thành viên 3'],
-  ['/api/yeu-cau-sua-chua', './routes/sua_chua_routes', 'Thành viên 3'],
-  ['/api/ho-so-o-ghep', './routes/o_ghep_routes', 'Thành viên 3'],
-  ['/api/khach-thue', './routes/khach_thue_portal_routes', 'Thành viên 3'],
-  ['/api/upload', './routes/upload_routes', 'Thành viên 3'],
-  ['/api', './routes/dang_nhap_routes', 'Thành viên 3'],
+  ['/api/day-tro', require('./routes/day_tro_routes'), 'Thành viên 2'],
+  ['/api/phong-tro', require('./routes/phong_tro_routes'), 'Thành viên 2'],
+  ['/api/hop-dong', require('./routes/hop_dong_routes'), 'Thành viên 2'],
+  ['/api/tin-dang', require('./routes/tin_dang_routes'), 'Thành viên 2'],
+  ['/api/tai-khoan', require('./routes/tai_khoan_routes'), 'Thành viên 3'],
+  ['/api/nguoi-thue', require('./routes/nguoi_thue_routes'), 'Thành viên 3'],
+  ['/api/yeu-cau-sua-chua', require('./routes/sua_chua_routes'), 'Thành viên 3'],
+  ['/api/ho-so-o-ghep', require('./routes/o_ghep_routes'), 'Thành viên 3'],
+  ['/api/khach-thue', require('./routes/khach_thue_portal_routes'), 'Thành viên 3'],
+  ['/api/upload', require('./routes/upload_routes'), 'Thành viên 3'],
+  ['/api', require('./routes/dang_nhap_routes'), 'Thành viên 3'],
 ];
 
 const app = express();
@@ -65,10 +65,9 @@ app.get('/api/health', (req, res) => {
 
 for (const [duongDan, router] of cacRouteHung) app.use(duongDan, router);
 
-for (const [duongDan, tepRoute, thanhVien] of cacRouteThanhVien) {
-  const router = require(tepRoute);
+for (const [duongDan, router, thanhVien] of cacRouteThanhVien) {
   if (typeof router !== 'function') {
-    console.warn(`[API] Chưa mount ${duongDan}: ${tepRoute} chưa export Express Router (${thanhVien}).`);
+    console.warn(`[API] Chưa mount ${duongDan}: route chưa export Express Router (${thanhVien}).`);
     continue;
   }
 
