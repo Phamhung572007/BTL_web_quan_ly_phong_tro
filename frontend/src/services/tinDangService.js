@@ -1,4 +1,5 @@
 import { callApi } from './apiClient';
+import { uploadNhieuAnhApi } from './upload_service';
 
 const tinDangService = {
   // Dùng chung cho cả trang Tìm phòng công khai (TV3) và Chủ trọ (?cua-toi=true)
@@ -58,14 +59,7 @@ const tinDangService = {
     }),
 
   // Gọi API Upload ảnh của Thành viên 3
-  uploadAnh: (fileList) => {
-    const formData = new FormData();
-    Array.from(fileList).forEach((file) => formData.append('images', file));
-    return callApi('/upload/anh', {
-      method: 'POST',
-      body: formData,
-    });
-  },
+  uploadAnh: (fileList) => uploadNhieuAnhApi(fileList),
 };
 
 export default tinDangService;

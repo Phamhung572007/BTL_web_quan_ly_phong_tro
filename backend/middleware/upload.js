@@ -1,27 +1,8 @@
 const multer = require('multer');
 const path = require('path');
-const fs = require('fs');
 
-// Lưu ảnh vào ổ đĩa chỉ khi chạy local; môi trường serverless dùng memory storage.
-const thuMucUpload = path.join(__dirname, '../uploads');
-const chayTrenVercel = Boolean(process.env.VERCEL);
-
-if (!chayTrenVercel && !fs.existsSync(thuMucUpload)) {
-  fs.mkdirSync(thuMucUpload, { recursive: true });
-}
-
-const storage = chayTrenVercel
-  ? multer.memoryStorage()
-  : multer.diskStorage({
-      destination: (req, file, cb) => {
-        cb(null, thuMucUpload);
-      },
-      filename: (req, file, cb) => {
-        const tenGoc = path.parse(file.originalname).name.replace(/[^a-zA-Z0-9]/g, '_');
-        const duoiFile = path.extname(file.originalname).toLowerCase();
-        cb(null, `${Date.now()}-${tenGoc}${duoiFile}`);
-      },
-  });
+// Giữ file trong bộ nhớ để backend có thể chuyển tiếp lên Cloudinary.
+// Không lưu ảnh vào filesystem tạm của môi trường serverless như Vercel.
 
 const fileFilter = (req, file, cb) => {
   const cacDinhDangAnh = /jpeg|jpg|png|webp/;
@@ -36,7 +17,7 @@ const fileFilter = (req, file, cb) => {
 };
 
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   fileFilter,
   limits: { fileSize: 5 * 1024 * 1024 }, // Tối đa 5MB/ảnh
 });
