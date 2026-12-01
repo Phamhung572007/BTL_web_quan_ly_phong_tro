@@ -5,6 +5,14 @@ const { xacThuc } = require('../middleware/xac_thuc');
 
 // POST /api/upload/anh
 router.post('/anh', xacThuc, (req, res) => {
+  if (process.env.VERCEL) {
+    return res.status(503).json({
+      success: false,
+      message: 'Tải ảnh chưa được cấu hình kho lưu trữ bền vững cho môi trường triển khai.',
+      data: null,
+    });
+  }
+
   upload.array('images', 5)(req, res, (err) => {
     if (err) {
       return res.status(400).json({

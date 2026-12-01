@@ -2,22 +2,26 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
-//tự động tạo thư mục backend/uploads nếu chưa tồn tại
+// Lưu ảnh vào ổ đĩa chỉ khi chạy local; môi trường serverless dùng memory storage.
 const thuMucUpload = path.join(__dirname, '../uploads');
-if (!fs.existsSync(thuMucUpload)) {
+const chayTrenVercel = Boolean(process.env.VERCEL);
+
+if (!chayTrenVercel && !fs.existsSync(thuMucUpload)) {
   fs.mkdirSync(thuMucUpload, { recursive: true });
 }
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, thuMucUpload);
-  },
-  filename: (req, file, cb) => {
-    const tenGoc = path.parse(file.originalname).name.replace(/[^a-zA-Z0-9]/g, '_');
-    const duoiFile = path.extname(file.originalname).toLowerCase();
-    cb(null, `${Date.now()}-${tenGoc}${duoiFile}`);
-  },
-});
+const storage = chayTrenVercel
+  ? multer.memoryStorage()
+  : multer.diskStorage({
+      destination: (req, file, cb) => {
+        cb(null, thuMucUpload);
+      },
+      filename: (req, file, cb) => {
+        const tenGoc = path.parse(file.originalname).name.replace(/[^a-zA-Z0-9]/g, '_');
+        const duoiFile = path.extname(file.originalname).toLowerCase();
+        cb(null, `${Date.now()}-${tenGoc}${duoiFile}`);
+      },
+  });
 
 const fileFilter = (req, file, cb) => {
   const cacDinhDangAnh = /jpeg|jpg|png|webp/;
