@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { ArrowUpRight, FileText, House, Wrench } from 'lucide-react'
 import api from '../../services/api.js'
 import { EmptyState, LoadingRows, Notice, PageHeader, Status } from '../../components/WorkspaceUI.jsx'
+import PublicNavbar from '../../components/PublicNavbar.jsx'
 import { errorMessage, formatDate, formatMoney, formatNumber } from '../../utils/format.js'
 import './KhachThueHome.css'
 
@@ -41,27 +42,25 @@ export default function KhachThueHome({ tab = 'overview' }) {
   const invoices = portal?.hoaDon || []
 
   return (
-    <section className="page tenant-portal">
-      <PageHeader
-        title={isInvoices ? 'Hóa đơn cá nhân' : 'Không gian người thuê'}
-        description="Xem phòng đang thuê, thông tin hợp đồng và các hóa đơn thuộc tài khoản của bạn."
-        actions={(
-          <>
-            <Link className="button" to="/khach-thue/tim-phong"><House size={14} /> Tìm phòng</Link>
-            <Link className="button" to="/khach-thue/tai-khoan"><FileText size={14} /> Hồ sơ tài khoản</Link>
-            <Link className="button button--warm" to="/khach-thue/sua-chua"><Wrench size={14} /> Báo sửa chữa</Link>
-          </>
-        )}
-      />
+    <>
+      <PublicNavbar active="workspace" />
+      <section className="page tenant-portal">
+        <PageHeader
+          title={isInvoices ? 'Hóa đơn cá nhân' : 'Không gian người thuê'}
+          description={isInvoices
+            ? 'Theo dõi các khoản cần thanh toán, hạn thanh toán và lịch sử hóa đơn.'
+            : 'Theo dõi phòng đang thuê, hợp đồng và các hóa đơn thuộc tài khoản của bạn.'}
+          actions={<Link className="button button--warm" to="/khach-thue/sua-chua"><Wrench size={14} /> Báo sửa chữa</Link>}
+        />
 
-      {error && <Notice>{error}</Notice>}
-      {loading ? <LoadingRows columns={4} rows={3} /> : !portal?.nguoiThue ? (
+        {error && <Notice>{error}</Notice>}
+        {loading ? <LoadingRows columns={4} rows={3} /> : !portal?.nguoiThue ? (
         <EmptyState
           title="Chưa liên kết hồ sơ người thuê"
           detail="Hãy nhờ chủ trọ liên kết hồ sơ thuê với tài khoản này. Sau khi liên kết, phòng và hóa đơn cá nhân sẽ xuất hiện tại đây."
           action={<Link className="button" to="/khach-thue/tai-khoan">Mở hồ sơ tài khoản</Link>}
         />
-      ) : (
+        ) : (
         <>
           <div className="tenant-portal__cards">
             <article className="panel tenant-portal__card">
@@ -147,7 +146,8 @@ export default function KhachThueHome({ tab = 'overview' }) {
             </div>
           </section>
         </>
-      )}
-    </section>
+        )}
+      </section>
+    </>
   )
 }

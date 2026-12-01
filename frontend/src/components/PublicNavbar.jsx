@@ -1,6 +1,9 @@
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { LayoutDashboard, LogOut, UserRound } from 'lucide-react';
 import logoNgoiNha from '../assets/icons/logo-ngoi-nha.svg';
 import iconDangNhap from '../assets/icons/icon-dang-nhap.svg';
+import { useAuth } from '../contexts/useAuth.js';
 import './PublicNavbar.css';
 
 const links = [
@@ -11,6 +14,40 @@ const links = [
 
 export default function PublicNavbar({ active = 'home' }) {
   const from = active === 'roommates' ? '/khach-thue/o-ghep' : '/khach-thue/tim-phong';
+  const { user, authStatus, clearSession } = useAuth();
+  const navigate = useNavigate();
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef(null);
+  const laChuTro = ['CHU_TRO', 'ADMIN'].includes(user?.vaiTro);
+  const duongDanKhuLamViec = laChuTro ? '/thong-ke' : '/khach-thue';
+  const duongDanTaiKhoan = laChuTro ? '/tai-khoan' : '/khach-thue/tai-khoan';
+  const accountName = user?.hoTen || user?.ten || user?.name || user?.email || 'Tài khoản';
+  const accountInitial = Array.from(String(accountName).trim())[0]?.toLocaleUpperCase('vi-VN') || '?';
+  const accountRole = laChuTro ? 'Chủ trọ' : 'Người thuê';
+
+  useEffect(() => {
+    if (!accountMenuOpen) return undefined;
+
+    const closeOnOutsideClick = (event) => {
+      if (!accountMenuRef.current?.contains(event.target)) setAccountMenuOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setAccountMenuOpen(false);
+    };
+
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [accountMenuOpen]);
+
+  const xuLyDangXuat = () => {
+    clearSession();
+    setAccountMenuOpen(false);
+    navigate('/trang-chu', { replace: true });
+  };
 
   return (
     <header className="public-navbar">
@@ -36,22 +73,69 @@ export default function PublicNavbar({ active = 'home' }) {
         </nav>
 
         <div className="public-navbar__actions">
-          <Link
-            to="/dang-nhap"
-            state={{ from }}
-            className="public-navbar__login"
-            aria-label="Đăng nhập"
-          >
-            <img src={iconDangNhap} alt="" width="16" height="16" />
-            <span className="public-navbar__login-text">Đăng nhập</span>
-          </Link>
-          <Link
-            to="/dang-nhap"
-            state={{ from }}
-            className="public-navbar__register"
-          >
-            Đăng ký ngay
-          </Link>
+          {user ? (
+            <div className="public-account-wrap" ref={accountMenuRef}>
+              <button
+                type="button"
+                className="public-account-avatar"
+                aria-label={`Mở menu tài khoản: ${accountName}`}
+                aria-expanded={accountMenuOpen}
+                aria-controls="public-account-menu"
+                onClick={() => setAccountMenuOpen((open) => !open)}
+              >
+                {accountInitial}
+              </button>
+              {accountMenuOpen && (
+                <div className="public-account-menu" id="public-account-menu">
+                  <div className="public-account-menu__identity">
+                    <span className="public-account-avatar public-account-avatar--large" aria-hidden="true">{accountInitial}</span>
+                    <span><b title={accountName}>{accountName}</b><small>{user.email || accountRole}</small></span>
+                  </div>
+                  <Link
+                    to={duongDanKhuLamViec}
+                    className="public-account-menu__item"
+                    onClick={() => setAccountMenuOpen(false)}
+                  >
+                    <LayoutDashboard size={16} aria-hidden="true" />
+                    <span>{laChuTro ? 'Khu quản lý' : 'Khu người thuê'}</span>
+                  </Link>
+                  <Link
+                    to={duongDanTaiKhoan}
+                    className="public-account-menu__item"
+                    onClick={() => setAccountMenuOpen(false)}
+                  >
+                    <UserRound size={16} aria-hidden="true" />
+                    <span>Thông tin tài khoản</span>
+                  </Link>
+                  <button type="button" className="public-account-menu__item public-account-menu__item--danger" onClick={xuLyDangXuat}>
+                    <LogOut size={16} aria-hidden="true" />
+                    <span>Đăng xuất</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : authStatus === 'loading' ? (
+            <span className="public-navbar__session-placeholder" aria-label="Đang kiểm tra phiên đăng nhập" />
+          ) : (
+            <>
+              <Link
+                to="/dang-nhap"
+                state={{ from }}
+                className="public-navbar__login"
+                aria-label="Đăng nhập"
+              >
+                <img src={iconDangNhap} alt="" width="16" height="16" />
+                <span className="public-navbar__login-text">Đăng nhập</span>
+              </Link>
+              <Link
+                to="/dang-nhap"
+                state={{ from }}
+                className="public-navbar__register"
+              >
+                Đăng ký ngay
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </header>

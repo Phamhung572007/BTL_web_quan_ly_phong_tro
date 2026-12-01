@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   CheckCircle2,
   ImagePlus,
   Plus,
@@ -10,6 +11,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/useAuth.js';
 import {
   layDanhSachSuaChuaApi,
@@ -25,6 +27,7 @@ import {
   SavingLabel,
   Status,
 } from '../../components/WorkspaceUI.jsx';
+import PublicNavbar from '../../components/PublicNavbar.jsx';
 import { errorMessage, formatDate, formatMoney, idOf } from '../../utils/format.js';
 import './SuaChua.css';
 
@@ -51,9 +54,18 @@ const FORM_TAO_MAC_DINH = {
 
 export default function SuaChua() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
   const laChuTro = user?.vaiTro === 'CHU_TRO' || user?.vaiTro === 'ADMIN' || user?.vaiTro === 'QUAN_TRI';
+
+  function quayLai() {
+    if (Number.isInteger(window.history.state?.idx) && window.history.state.idx > 0) {
+      navigate(-1);
+      return;
+    }
+    navigate('/khach-thue', { replace: true });
+  }
 
   // Dữ liệu danh sách yêu cầu
   const [danhSach, setDanhSach] = useState([]);
@@ -237,7 +249,15 @@ export default function SuaChua() {
   }
 
   return (
-    <section className="page">
+    <>
+      {!laChuTro && <PublicNavbar active="workspace" />}
+      <section className={`page${laChuTro ? '' : ' tenant-subpage'}`}>
+        {!laChuTro && (
+          <button type="button" className="tenant-subpage__back" onClick={quayLai}>
+            <ArrowLeft size={15} aria-hidden="true" />
+            <span>Quay lại</span>
+          </button>
+        )}
       <PageHeader
         title={laChuTro ? 'Quản lý yêu cầu sửa chữa' : 'Yêu cầu sửa chữa & bảo trì'}
         description={
@@ -638,6 +658,7 @@ export default function SuaChua() {
           )}
         </div>
       </section>
-    </section>
+      </section>
+    </>
   );
 }

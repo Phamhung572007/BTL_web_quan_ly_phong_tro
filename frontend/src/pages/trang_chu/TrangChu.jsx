@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import PublicNavbar from '../../components/PublicNavbar.jsx';
-import { useAuth } from '../../contexts/useAuth.js';
 import api from '../../services/api.js';
 import { layUrlAnh } from '../../services/upload_service.js';
 import { formatMoney, idOf } from '../../utils/format.js';
@@ -25,7 +24,6 @@ import iconLocationPin from '../../assets/icons/icon-location-pin.svg';
 import './TrangChu.css';
 
 export default function TrangChu() {
-  const { user } = useAuth();
   const navigate = useNavigate();
 
   const [tuKhoa, setTuKhoa] = useState('');
@@ -36,7 +34,6 @@ export default function TrangChu() {
   const [dangTai, setDangTai] = useState(true);
 
   useEffect(() => {
-    if (user) return;
     let huy = false;
 
     async function taiDuLieuTrangChu() {
@@ -66,18 +63,9 @@ export default function TrangChu() {
     return () => {
       huy = true;
     };
-  }, [user]);
+  }, []);
 
-  // Nếu đã đăng nhập thì chuyển thẳng vào không gian làm việc
-  if (user) {
-    const dich =
-      user.vaiTro === 'CHU_TRO' || user.vaiTro === 'ADMIN'
-        ? '/thong-ke'
-        : '/khach-thue/tim-phong';
-    return <Navigate to={dich} replace />;
-  }
-
-  // Tìm phòng và tìm ở ghép là các luồng công khai, có thể xem trước khi đăng nhập.
+  // Trang công khai có thể được xem cả trước và sau khi đăng nhập.
   function dieuHuongCoBaoVe(duongDanDich) {
     navigate(duongDanDich);
   }

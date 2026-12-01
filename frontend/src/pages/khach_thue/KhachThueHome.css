@@ -1,3 +1,8 @@
+.tenant-portal { width: min(100%, 1200px); margin: 0 auto; padding: 26px 24px 48px; box-sizing: border-box; }
+.tenant-portal .page-heading { align-items: center; gap: 20px; margin-bottom: 22px; }
+.tenant-portal .page-heading > div:first-child { min-width: 0; }
+.tenant-portal .page-heading p { max-width: 65ch; font-size: 13px; }
+.tenant-portal .page-actions { justify-content: flex-end; }
 .tenant-portal__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
 .tenant-portal__card .panel__heading h2 { display: inline-flex; align-items: center; gap: 8px; }
 .tenant-portal__card .panel__body { display: grid; gap: 7px; color: #52647d; font-size: 12px; }
@@ -7,7 +12,11 @@
 .tenant-portal__invoices .panel__heading h2 { margin: 0; color: #293b55; font-size: 13px; }
 .tenant-portal__invoices .panel__heading p { margin: 4px 0 0; color: #687991; font-size: 10px; }
 .tenant-portal__invoices .panel__heading .text-link { display: inline-flex; align-items: center; gap: 4px; }
-@media (max-width: 640px) { .tenant-portal__cards { grid-template-columns: 1fr; } }
+@media (max-width: 760px) {
+  .tenant-portal { padding: 22px 16px 36px; }
+  .tenant-portal .page-heading { gap: 12px; margin-bottom: 18px; }
+  .tenant-portal__cards { grid-template-columns: 1fr; }
+}
 .tenant-invoice-detail { display: grid; gap: 8px; min-width: 480px; padding: 14px; color: var(--text, #18283f); background: #f6f8fb; border-radius: 10px; }
 .tenant-invoice-detail > div { display: flex; justify-content: space-between; gap: 20px; }
 .tenant-invoice-detail > div > span { text-align: right; }
