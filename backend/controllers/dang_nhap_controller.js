@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const NguoiDung = require('../models/nguoi_dung');
+const NguoiThue = require('../models/nguoi_thue');
 const generateToken = require('../utils/generateToken');
 const { guiThanhCong, guiThatBai } = require('../utils/phan_hoi_api');
 
@@ -33,6 +34,13 @@ const dangKy = async (req, res, next) => {
       soDienThoai,
       vaiTro: vaiTro === 'CHU_TRO' ? 'CHU_TRO' : 'KHACH_THUE',
     });
+
+    if (nguoiDung.vaiTro === 'KHACH_THUE') {
+      await NguoiThue.updateMany(
+        { email: nguoiDung.email, nguoiDungId: null },
+        { $set: { nguoiDungId: nguoiDung._id } }
+      );
+    }
 
     const token = generateToken(nguoiDung._id, nguoiDung.vaiTro);
 

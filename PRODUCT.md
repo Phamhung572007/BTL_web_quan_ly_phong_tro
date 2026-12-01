@@ -40,7 +40,7 @@ Chủ trọ thường xuyên theo dõi trạng thái phòng, ghi chỉ số theo
 
 - Tài liệu cấu trúc và phân công nhóm: `khung dự án.txt`, `phân chia công việc.txt`, `TAI_LIEU_API.md`.
 - Ảnh/Figma StaySync do người dùng cung cấp trong cuộc trò chuyện cho luồng đăng nhập, quản lý nhà trọ, dịch vụ, hóa đơn, thống kê, lịch xem, tìm phòng và cộng đồng.
-- Bộ dữ liệu mẫu trong `backend/database/du_lieu_mau/` là dữ liệu tổng hợp; không xem đó là bằng chứng về khách hàng, giá dịch vụ thực tế hoặc kết quả kinh doanh.
+- Bộ dữ liệu demo trên MongoDB Atlas là dữ liệu tổng hợp; repository không lưu snapshot JSON. Không xem dữ liệu demo là bằng chứng về khách hàng, giá dịch vụ thực tế hoặc kết quả kinh doanh.
 
 ## Product Principles
 

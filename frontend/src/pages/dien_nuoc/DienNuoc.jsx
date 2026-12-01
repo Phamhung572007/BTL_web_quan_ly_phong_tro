@@ -1,36 +1,50 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import { ClipboardList, FilePenLine, RotateCcw, Save, Zap } from 'lucide-react'
 import api from '../../services/api.js'
 import { useSearchParams } from 'react-router-dom'
 import { EmptyState, LoadingRows, Notice, PageHeader, SavingLabel } from '../../components/WorkspaceUI.jsx'
 import { errorMessage, formatDate, formatMoney, formatNumber, idOf, periodOptions } from '../../utils/format.js'
+import { clearBulkDraft, initializeBulkRows, setBulkMode, setBulkRowErrors, setMeterPeriod, updateBulkField } from '../../store/chiSoDienNuocSlice.js'
 
-const now = new Date()
 const INITIAL = { dienCu: '', dienMoi: '', nuocCu: '', nuocMoi: '', ghiChu: '' }
 const toInput = (value) => value == null ? '' : String(value)
+const BULK_FIELDS = ['dienCu', 'dienMoi', 'nuocCu', 'nuocMoi']
+
+function validateBulkRow(row) {
+  if (BULK_FIELDS.every((field) => row[field] === '')) return {}
+  const errors = {}
+  for (const field of BULK_FIELDS) {
+    const value = row[field]
+    if (value === '') errors[field] = 'Bắt buộc nhập'
+    else if (!Number.isFinite(Number(value)) || Number(value) < 0) errors[field] = 'Nhập số từ 0 trở lên'
+  }
+  if (!errors.dienCu && !errors.dienMoi && Number(row.dienMoi) < Number(row.dienCu)) errors.dienMoi = 'Không nhỏ hơn chỉ số cũ'
+  if (!errors.nuocCu && !errors.nuocMoi && Number(row.nuocMoi) < Number(row.nuocCu)) errors.nuocMoi = 'Không nhỏ hơn chỉ số cũ'
+  return errors
+}
 
 function roomName(room) {
   return room?.soPhong || room?.tenPhong || room?.maPhong || `Phòng ${idOf(room).slice(-5)}`
 }
 
 export default function DienNuoc() {
+  const dispatch = useDispatch()
+  const { period, bulkMode: bulk, bulkRows, bulkErrors } = useSelector((state) => state.chiSoDienNuoc)
   const [searchParams] = useSearchParams()
   const requestedRoomId = searchParams.get('phongTroId') || ''
   const [rooms, setRooms] = useState([])
   const [records, setRecords] = useState([])
-  const [period, setPeriod] = useState({ thang: now.getMonth() + 1, nam: now.getFullYear() })
   const [roomId, setRoomId] = useState('')
   const [form, setForm] = useState({ ...INITIAL })
   const [editingId, setEditingId] = useState('')
-  const [bulk, setBulk] = useState(false)
-  const [bulkRows, setBulkRows] = useState({})
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [roomError, setRoomError] = useState('')
   const [success, setSuccess] = useState('')
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true)
     setError('')
     const [readingResult, roomResult] = await Promise.allSettled([
@@ -43,19 +57,19 @@ export default function DienNuoc() {
       const list = roomResult.value.data || []
       setRooms(list)
       setRoomError('')
-      setBulkRows(Object.fromEntries(list.map((room) => [idOf(room), { ...INITIAL }])) )
+      dispatch(initializeBulkRows(list.map(idOf)))
     } else {
       setRoomError('Danh sách phòng chưa khả dụng. Cần API GET /phong-tro của module phòng trọ để nhập chỉ số theo phòng.')
     }
     setLoading(false)
-  }
+  }, [dispatch, period.nam, period.thang])
 
-  useEffect(() => { load() }, [period.thang, period.nam])
   useEffect(() => {
-    if (requestedRoomId && rooms.some((room) => idOf(room) === requestedRoomId)) selectRoom(requestedRoomId)
-  }, [requestedRoomId, rooms, records])
+    const timerId = window.setTimeout(() => { void load() }, 0)
+    return () => window.clearTimeout(timerId)
+  }, [load])
   const existing = useMemo(() => new Map(records.map((record) => [String(record.phongTroId), record])), [records])
-  const selectRoom = (value) => {
+  const selectRoom = useCallback((value) => {
     setRoomId(value)
     const found = existing.get(value)
     setEditingId(found?._id || '')
@@ -63,9 +77,18 @@ export default function DienNuoc() {
       dienCu: toInput(found.dien?.chiSoCu), dienMoi: toInput(found.dien?.chiSoMoi),
       nuocCu: toInput(found.nuoc?.chiSoCu), nuocMoi: toInput(found.nuoc?.chiSoMoi), ghiChu: found.ghiChu || '',
     } : { ...INITIAL })
-  }
+  }, [existing])
+  useEffect(() => {
+    if (!requestedRoomId || !rooms.some((room) => idOf(room) === requestedRoomId)) return undefined
+    const timerId = window.setTimeout(() => selectRoom(requestedRoomId), 0)
+    return () => window.clearTimeout(timerId)
+  }, [requestedRoomId, rooms, records, selectRoom])
   const updateForm = (key, value) => setForm((current) => ({ ...current, [key]: value }))
-  const updateBulk = (id, key, value) => setBulkRows((current) => ({ ...current, [id]: { ...(current[id] || INITIAL), [key]: value } }))
+  const updateBulk = (id, key, value) => {
+    const nextRow = { ...(bulkRows[id] || INITIAL), [key]: value }
+    dispatch(updateBulkField({ roomId: id, field: key, value }))
+    dispatch(setBulkRowErrors({ roomId: id, errors: validateBulkRow(nextRow) }))
+  }
 
   async function submitSingle(event) {
     event.preventDefault()
@@ -87,9 +110,21 @@ export default function DienNuoc() {
 
   async function submitBulk(event) {
     event.preventDefault()
-    const items = rooms.filter((room) => {
+    const eligibleRooms = rooms.filter((room) => !existing.has(idOf(room)))
+    let hasErrors = false
+    eligibleRooms.forEach((room) => {
+      const roomId = idOf(room)
+      const errors = validateBulkRow(bulkRows[roomId] || INITIAL)
+      dispatch(setBulkRowErrors({ roomId, errors }))
+      if (Object.keys(errors).length) hasErrors = true
+    })
+    if (hasErrors) {
+      setError('Kiểm tra các dòng được đánh dấu đỏ. Mỗi phòng cần đủ bốn chỉ số và chỉ số mới không được thấp hơn chỉ số cũ.')
+      return
+    }
+    const items = eligibleRooms.filter((room) => {
       const row = bulkRows[idOf(room)] || INITIAL
-      return [row.dienCu, row.dienMoi, row.nuocCu, row.nuocMoi].some((value) => value !== '')
+      return BULK_FIELDS.some((field) => row[field] !== '')
     }).map((room) => {
       const row = bulkRows[idOf(room)]
       return { phongTroId: idOf(room), ghiChu: row.ghiChu, dien: { chiSoCu: Number(row.dienCu), chiSoMoi: Number(row.dienMoi) }, nuoc: { chiSoCu: Number(row.nuocCu), chiSoMoi: Number(row.nuocMoi) } }
@@ -99,22 +134,29 @@ export default function DienNuoc() {
     try {
       const response = await api.post('/chi-so-dien-nuoc/nhap-hang-loat', { ...period, items })
       setSuccess(response.message || `Đã nhập chỉ số cho ${items.length} phòng.`)
-      setBulkRows(Object.fromEntries(rooms.map((room) => [idOf(room), { ...INITIAL }])))
+      dispatch(clearBulkDraft())
       await load()
-    } catch (saveError) { setError(errorMessage(saveError, 'Không thể nhập hàng loạt.')) }
+    } catch (saveError) {
+      const rowErrors = saveError.response?.data?.data?.errors || []
+      rowErrors.forEach((rowError) => {
+        const roomId = rowError.phongTroId || idOf(eligibleRooms[(rowError.row || 0) - 1])
+        if (roomId) dispatch(setBulkRowErrors({ roomId, errors: { _row: rowError.message } }))
+      })
+      setError(errorMessage(saveError, 'Không thể nhập hàng loạt.'))
+    }
     finally { setSaving(false) }
   }
 
   return <section className="page">
     <PageHeader title="Chỉ số điện nước" description="Ghi nhận công tơ theo kỳ; đơn giá và tiền bậc thang được tính tại backend từ cấu hình trong Atlas." actions={<button className="button" onClick={load}><RotateCcw size={14} /> Tải lại</button>} />
     {error && <Notice>{error}</Notice>}{success && <Notice tone="success" onClose={() => setSuccess('')}>{success}</Notice>}
-    <div className="toolbar meter-toolbar"><label className="field-label">Kỳ ghi<select className="select" value={`${period.thang}-${period.nam}`} onChange={(event) => { const [thang, nam] = event.target.value.split('-').map(Number); setPeriod({ thang, nam }); setEditingId(''); setRoomId(''); setForm({ ...INITIAL }) }}>{periodOptions(18).map((option) => <option key={`${option.thang}-${option.nam}`} value={`${option.thang}-${option.nam}`}>Tháng {option.thang}/{option.nam}</option>)}</select></label><span className="toolbar-spacer"/><div className="segmented"><button className={!bulk ? 'is-active' : ''} onClick={() => setBulk(false)}><FilePenLine size={14}/> Từng phòng</button><button className={bulk ? 'is-active' : ''} onClick={() => setBulk(true)}><ClipboardList size={14}/> Nhập hàng loạt</button></div></div>
+    <div className="toolbar meter-toolbar"><label className="field-label">Kỳ ghi<select className="select" value={`${period.thang}-${period.nam}`} onChange={(event) => { const [thang, nam] = event.target.value.split('-').map(Number); dispatch(setMeterPeriod({ thang, nam })); setEditingId(''); setRoomId(''); setForm({ ...INITIAL }) }}>{periodOptions(18).map((option) => <option key={`${option.thang}-${option.nam}`} value={`${option.thang}-${option.nam}`}>Tháng {option.thang}/{option.nam}</option>)}</select></label><span className="toolbar-spacer"/><div className="segmented"><button type="button" className={!bulk ? 'is-active' : ''} onClick={() => dispatch(setBulkMode(false))}><FilePenLine size={14}/> Từng phòng</button><button type="button" className={bulk ? 'is-active' : ''} onClick={() => dispatch(setBulkMode(true))}><ClipboardList size={14}/> Nhập hàng loạt</button></div></div>
     {roomError && <Notice tone="info">{roomError}</Notice>}
     <section className="panel meter-entry">
       <div className="panel__heading"><div><h2>{bulk ? 'Nhập nhiều phòng' : editingId ? 'Cập nhật chỉ số phòng' : 'Ghi chỉ số phòng'}</h2><p>Chỉ số mới phải lớn hơn hoặc bằng chỉ số cũ. Mỗi phòng chỉ ghi một lần trong kỳ.</p></div><span className="meter-heading-icon"><Zap size={17}/></span></div>
       {bulk ? <form className="panel__body" onSubmit={submitBulk}>
         {rooms.length === 0 ? <EmptyState title="Chưa có phòng để nhập" detail="Kết nối API quản lý phòng trọ để tải danh sách phòng thuộc chủ trọ."/> : <>
-          <div className="bulk-meter-table"><div className="bulk-meter-head"><span>Phòng</span><span>Điện cũ</span><span>Điện mới</span><span>Nước cũ</span><span>Nước mới</span></div>{rooms.map((room) => { const values = bulkRows[idOf(room)] || INITIAL; return <div className="bulk-meter-row" key={idOf(room)}><b>{roomName(room)}</b>{[['dienCu','Điện cũ'],['dienMoi','Điện mới'],['nuocCu','Nước cũ'],['nuocMoi','Nước mới']].map(([key,label]) => <label className="meter-cell" key={key}><span className="sr-only">{label}</span><input className="field" aria-label={`${roomName(room)} · ${label}`} type="number" min="0" step="any" value={values[key]} onChange={(event) => updateBulk(idOf(room),key,event.target.value)} /></label>)}</div>})}</div>
+          <div className="bulk-meter-table"><div className="bulk-meter-head"><span>Phòng</span><span>Điện cũ</span><span>Điện mới</span><span>Nước cũ</span><span>Nước mới</span></div>{rooms.map((room) => { const id = idOf(room); const values = bulkRows[id] || INITIAL; const errors = bulkErrors[id] || {}; const alreadyRecorded = existing.has(id); return <div className={`bulk-meter-row${alreadyRecorded ? ' is-recorded' : ''}`} key={id}><div className="bulk-meter-room"><b>{roomName(room)}</b>{alreadyRecorded && <small>Đã ghi kỳ này · dùng chế độ từng phòng để sửa</small>}{errors._row && <small className="field-error">{errors._row}</small>}</div>{[['dienCu','Điện cũ'],['dienMoi','Điện mới'],['nuocCu','Nước cũ'],['nuocMoi','Nước mới']].map(([key,label]) => <label className="meter-cell" key={key}><span className="sr-only">{label}</span><input className="field" aria-label={`${roomName(room)} · ${label}`} aria-invalid={Boolean(errors[key] || errors._row)} aria-describedby={errors[key] ? `${id}-${key}-error` : undefined} type="number" min="0" step="any" value={values[key]} disabled={alreadyRecorded} onChange={(event) => updateBulk(id,key,event.target.value)} />{errors[key] && <small className="field-error" id={`${id}-${key}-error`}>{errors[key]}</small>}</label>)}</div>})}</div>
           <div className="form-actions"><button className="button button--primary" disabled={saving}><Save size={14}/> Lưu chỉ số đã nhập</button><SavingLabel active={saving}/></div>
         </>}
       </form> : <form className="panel__body meter-form" onSubmit={submitSingle}>

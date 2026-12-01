@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   Bell, Building2, CalendarDays, ChevronDown, CircleHelp, FileText, Gauge, House,
-  Menu, MessageSquareText, ReceiptText, Settings2, Star, Users, Wrench, X,
+  Menu, Megaphone, MessageSquareText, ReceiptText, Settings2, Star, Users, Wrench, X,
 } from 'lucide-react'
-import { useAuth } from '../contexts/AuthContext.jsx'
+import { useAuth } from '../contexts/useAuth.js'
 import api from '../services/api.js'
 
 const groups = [
@@ -16,6 +16,7 @@ const groups = [
       { to: '/phong-tro', label: 'Phòng trọ', icon: House },
       { to: '/nguoi-thue', label: 'Người thuê', icon: Users },
       { to: '/hop-dong', label: 'Hợp đồng', icon: FileText },
+      { to: '/tin-dang', label: 'Tin đăng phòng', icon: Megaphone },
     ],
   },
   {
@@ -39,7 +40,7 @@ const groups = [
 
 const titles = {
   '/thong-ke': 'Tổng quan', '/day-tro': 'Dãy trọ', '/phong-tro': 'Phòng trọ',
-  '/nguoi-thue': 'Người thuê', '/hop-dong': 'Hợp đồng', '/dien-nuoc': 'Điện nước',
+  '/nguoi-thue': 'Người thuê', '/hop-dong': 'Hợp đồng', '/tin-dang': 'Tin đăng phòng', '/dien-nuoc': 'Điện nước',
   '/hoa-don': 'Hóa đơn', '/dich-vu': 'Dịch vụ & đơn giá', '/lich-xem': 'Lịch xem phòng',
   '/sua-chua': 'Sửa chữa', '/bang-tin': 'Bảng tin & sự kiện',
   '/danh-gia-phong': 'Đánh giá phòng', '/thong-bao': 'Thông báo',

@@ -1,9 +1,12 @@
 const express = require('express');
 const path = require('path');
 const cors = require('cors');
+const mongoose = require('mongoose');
 const { ketNoiDatabase } = require('./config/ket_noi_database');
 const xuLyLoi = require('./middleware/xu_ly_loi');
 const { guiThanhCong, guiThatBai } = require('./utils/phan_hoi_api');
+const { layDanhSachPhongTrong } = require('./controllers/phong_tro_controller');
+const { layJwtSecret } = require('./utils/jwt_secret');
 
 const cacRouteHung = [
   ['/api/dich-vu', require('./routes/dich_vu_routes')],
@@ -27,6 +30,7 @@ const cacRouteThanhVien = [
   ['/api/nguoi-thue', './routes/nguoi_thue_routes', 'Thành viên 3'],
   ['/api/yeu-cau-sua-chua', './routes/sua_chua_routes', 'Thành viên 3'],
   ['/api/ho-so-o-ghep', './routes/o_ghep_routes', 'Thành viên 3'],
+  ['/api/khach-thue', './routes/khach_thue_portal_routes', 'Thành viên 3'],
   ['/api/upload', './routes/upload_routes', 'Thành viên 3'],
   ['/api', './routes/dang_nhap_routes', 'Thành viên 3'],
 ];
@@ -47,10 +51,17 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 // Phục vụ ảnh tĩnh đã upload (đặt trước middleware bắt lỗi 404)
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
-app.get('/api/health', (req, res) => guiThanhCong(res, {
-  message: 'Backend đang hoạt động.',
-  data: { database: 'connected' },
-}));
+app.get('/api/health', (req, res) => {
+  const databaseConnected = mongoose.connection.readyState === 1;
+  if (!databaseConnected) {
+    return guiThatBai(res, {
+      statusCode: 503,
+      message: 'Backend đang hoạt động nhưng chưa kết nối MongoDB.',
+      data: { database: 'disconnected' },
+    });
+  }
+  return guiThanhCong(res, { message: 'Backend đang hoạt động.', data: { database: 'connected' } });
+});
 
 for (const [duongDan, router] of cacRouteHung) app.use(duongDan, router);
 
@@ -64,6 +75,9 @@ for (const [duongDan, tepRoute, thanhVien] of cacRouteThanhVien) {
   app.use(duongDan, router);
 }
 
+// API công khai phục vụ chọn phòng còn trống khi lập hợp đồng và đăng tin.
+app.get('/api/phong-tro-trong', layDanhSachPhongTrong);
+
 app.use((req, res) => guiThatBai(res, {
   statusCode: 404,
   message: `Không tìm thấy API ${req.method} ${req.originalUrl}.`,
@@ -72,6 +86,7 @@ app.use((req, res) => guiThatBai(res, {
 app.use(xuLyLoi);
 
 async function khoiDongServer() {
+  layJwtSecret();
   await ketNoiDatabase();
   const port = Number(process.env.PORT) || 5000;
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Check, Pencil, Plus, RotateCcw, Search, Trash2, X } from 'lucide-react'
 import api from '../../services/api.js'
 import { EmptyState, LoadingRows, Notice, PageHeader, SavingLabel, Status } from '../../components/WorkspaceUI.jsx'
@@ -38,7 +38,7 @@ export default function DichVu() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true)
     setError('')
     try {
@@ -49,9 +49,9 @@ export default function DichVu() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
-  useEffect(() => { load() }, [])
+  useEffect(() => { const timer = window.setTimeout(() => { void load() }, 0); return () => window.clearTimeout(timer) }, [load])
 
   const visible = useMemo(() => items.filter((item) => {
     const matchesName = `${item.tenDichVu} ${item.maDichVu}`.toLowerCase().includes(search.toLowerCase())

@@ -1,4 +1,5 @@
 const HoaDon = require('../models/hoa_don');
+const PhongTro = require('../models/phong_tro');
 const { guiThanhCong, taoMetaPhanTrang } = require('../utils/phan_hoi_api');
 const { layPhanTrang } = require('../utils/phan_trang');
 const { doiObjectId, layPhong, layPhongMap } = require('../utils/du_lieu_phong');
@@ -88,11 +89,7 @@ async function taoMoi(req, res) {
 async function taoTuDong(req, res) {
   const { thang, nam } = layKy(req.body);
   const chuTroId = doiObjectId(layNguoiDungId(req));
-  const rooms = await require('mongoose').connection.collection('phongtros').find({
-    chuTroId,
-    tinhTrang: 'DANG_THUE',
-    daXoaLuc: null,
-  }).toArray();
+  const rooms = await PhongTro.find({ chuTroId, trangThai: 'DANG_O' }).lean();
   const results = [];
   for (const phong of rooms) {
     if (await HoaDon.exists({ phongTroId: phong._id, thang, nam })) {

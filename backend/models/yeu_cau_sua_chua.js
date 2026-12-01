@@ -21,10 +21,13 @@ const yeuCauSuaChuaSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Vui lòng nhập tiêu đề sự cố'],
       trim: true,
+      maxlength: [150, 'Tiêu đề tối đa 150 ký tự'],
     },
     moTa: {
       type: String,
       required: [true, 'Vui lòng mô tả chi tiết sự cố'],
+      trim: true,
+      maxlength: [3000, 'Mô tả tối đa 3000 ký tự'],
     },
     hinhAnh: [
       {
@@ -33,13 +36,13 @@ const yeuCauSuaChuaSchema = new mongoose.Schema(
     ],
     mucDoUuTien: {
       type: String,
-      enum: ['thap', 'trung_binh', 'khan_cap'],
-      default: 'trung_binh',
+      enum: ['THAP', 'TRUNG_BINH', 'CAO', 'KHAN_CAP'],
+      default: 'TRUNG_BINH',
     },
     trangThai: {
       type: String,
-      enum: ['cho_xu_ly', 'dang_sua', 'hoan_thanh', 'tu_choi'],
-      default: 'cho_xu_ly',
+      enum: ['CHO_XU_LY', 'DANG_XU_LY', 'HOAN_THANH', 'TU_CHOI'],
+      default: 'CHO_XU_LY',
     },
     phanHoiChuTro: {
       type: String,

@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 const DichVu = require('../models/dich_vu');
 const ChiSoDienNuoc = require('../models/chi_so_dien_nuoc');
+const HopDong = require('../models/hop_dong');
+const NguoiThue = require('../models/nguoi_thue');
 const { taoLoiHttp } = require('../middleware/yeu_cau_quyen_chu_tro');
 
 function snapshotDongHo(dongHo = {}) {
@@ -21,20 +23,25 @@ function snapshotDongHo(dongHo = {}) {
 }
 
 async function layNguoiO({ phongTroId, chuTroId, hopDong }) {
-  if (Array.isArray(hopDong?.nguoiThueIds) && hopDong.nguoiThueIds.length) return hopDong.nguoiThueIds;
-  const docs = await mongoose.connection.collection('nguoithues').find({
-    chuTroId, phongTroId, trangThai: 'DANG_O',
-  }, { projection: { _id: 1 } }).toArray();
-  return docs.map((doc) => doc._id);
+  const nguoiThueIds = [...new Set([
+    hopDong?.nguoiThueId,
+    ...(hopDong?.danhSachNguoiO || []),
+  ].filter(Boolean).map(String))];
+
+  if (nguoiThueIds.length) {
+    return nguoiThueIds.map((id) => new mongoose.Types.ObjectId(id));
+  }
+
+  const hoSo = await NguoiThue.find({ chuTroId, phongId: phongTroId }).select('_id').lean();
+  return hoSo.map((item) => item._id);
 }
 
 async function taoDuLieuHoaDon({ phong, chuTroId, thang, nam, ghiChu = '', hanThanhToan }) {
   const [hopDong, chiSo] = await Promise.all([
-    mongoose.connection.collection('hopdongs').findOne({
-      chuTroId, phongTroId: phong._id, trangThai: 'DANG_HIEU_LUC',
-    }),
+    HopDong.findOne({ chuTroId, phongTroId: phong._id, trangThai: 'HIEU_LUC' }).lean(),
     ChiSoDienNuoc.findOne({ chuTroId, phongTroId: phong._id, thang, nam }).lean(),
   ]);
+  if (!hopDong) throw taoLoiHttp(422, `Phòng ${phong.soPhong || phong.tenPhong || ''} chưa có hợp đồng hiệu lực.`);
   if (!chiSo) throw taoLoiHttp(422, `Chưa có chỉ số điện nước của phòng ${phong.soPhong || phong.tenPhong || ''} trong kỳ này.`);
 
   const soNguoiSuDung = Math.max(1, Number(chiSo.dien?.soNguoiSuDung || chiSo.nuoc?.soNguoiSuDung || 1));
@@ -68,7 +75,7 @@ async function taoDuLieuHoaDon({ phong, chuTroId, thang, nam, ghiChu = '', hanTh
 
   const tienDien = Number(chiSo.dien?.thanhTien || 0);
   const tienNuoc = Number(chiSo.nuoc?.thanhTien || 0);
-  const tienPhong = Number(hopDong?.giaThueThang ?? phong.giaThue ?? 0);
+  const tienPhong = Number(hopDong.giaThueChot ?? phong.giaThue ?? 0);
   if (tienPhong <= 0) throw taoLoiHttp(422, `Phòng ${phong.soPhong || ''} chưa có giá thuê hợp lệ.`);
   const hanMacDinh = new Date(nam, thang, 10);
 

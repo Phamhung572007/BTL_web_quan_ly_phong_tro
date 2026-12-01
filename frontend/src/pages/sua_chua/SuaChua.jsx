@@ -10,7 +10,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useAuth } from '../../contexts/useAuth.js';
 import {
   layDanhSachSuaChuaApi,
   taoYeuCauSuaChuaApi,
@@ -46,7 +46,6 @@ const FORM_TAO_MAC_DINH = {
   tieuDe: '',
   moTa: '',
   mucDoUuTien: 'TRUNG_BINH',
-  maPhong: '',
   hinhAnh: [],
 };
 
@@ -75,7 +74,7 @@ export default function SuaChua() {
   const [formXuLy, setFormXuLy] = useState({
     trangThai: 'DANG_XU_LY',
     phanHoiChuTro: '',
-    chiPhiPhatSinh: 0,
+    chiPhiSuaChua: 0,
   });
   const [dangLuuXuLy, setDangLuuXuLy] = useState(false);
 
@@ -99,7 +98,8 @@ export default function SuaChua() {
   }
 
   useEffect(() => {
-    taiDanhSach();
+    const timerId = window.setTimeout(() => { void taiDanhSach(); }, 0);
+    return () => window.clearTimeout(timerId);
   }, []);
 
   // Thống kê nhanh theo trạng thái
@@ -187,7 +187,6 @@ export default function SuaChua() {
         moTa: formTao.moTa.trim(),
         mucDoUuTien: formTao.mucDoUuTien,
         hinhAnh: formTao.hinhAnh,
-        ...(formTao.maPhong.trim() ? { maPhong: formTao.maPhong.trim() } : {}),
       };
       await taoYeuCauSuaChuaApi(payload);
       setThanhCong('Đã gửi yêu cầu sửa chữa tới chủ trọ.');
@@ -207,7 +206,7 @@ export default function SuaChua() {
     setFormXuLy({
       trangThai: item.trangThai === 'CHO_XU_LY' ? 'DANG_XU_LY' : item.trangThai || 'DANG_XU_LY',
       phanHoiChuTro: item.phanHoiChuTro || '',
-      chiPhiPhatSinh: item.chiPhiPhatSinh || 0,
+      chiPhiSuaChua: item.chiPhiSuaChua ?? item.chiPhiPhatSinh ?? 0,
     });
     setLoi('');
     setThanhCong('');
@@ -225,7 +224,7 @@ export default function SuaChua() {
       await capNhatTrangThaiSuaChuaApi(idOf(dangXuLyItem), {
         trangThai: formXuLy.trangThai,
         phanHoiChuTro: formXuLy.phanHoiChuTro.trim(),
-        chiPhiPhatSinh: Number(formXuLy.chiPhiPhatSinh) || 0,
+        chiPhiSuaChua: Number(formXuLy.chiPhiSuaChua) || 0,
       });
       setThanhCong('Đã cập nhật trạng thái xử lý yêu cầu sửa chữa.');
       setDangXuLyItem(null);
@@ -455,8 +454,8 @@ export default function SuaChua() {
                   type="number"
                   min={0}
                   step={1000}
-                  value={formXuLy.chiPhiPhatSinh}
-                  onChange={(e) => setFormXuLy((p) => ({ ...p, chiPhiPhatSinh: e.target.value }))}
+                  value={formXuLy.chiPhiSuaChua}
+                  onChange={(e) => setFormXuLy((p) => ({ ...p, chiPhiSuaChua: e.target.value }))}
                 />
               </label>
 
@@ -616,9 +615,9 @@ export default function SuaChua() {
                         label={TRANG_THAI_LABELS[item.trangThai] || item.trangThai}
                       />
 
-                      {Number(item.chiPhiPhatSinh) > 0 && (
+                      {Number(item.chiPhiSuaChua ?? item.chiPhiPhatSinh) > 0 && (
                         <span className="sc-cost">
-                          Chi phí: {formatMoney(item.chiPhiPhatSinh)}
+                          Chi phí: {formatMoney(item.chiPhiSuaChua ?? item.chiPhiPhatSinh)}
                         </span>
                       )}
 

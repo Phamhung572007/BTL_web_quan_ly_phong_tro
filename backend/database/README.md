@@ -1,6 +1,6 @@
 # Bộ dữ liệu demo MongoDB Atlas
 
-Thư mục `du_lieu_mau` có 15 file JSON Extended JSON v2, **50 tài liệu cho mỗi collection (750 tài liệu tổng cộng)**. Các ID `ObjectId` và ngày giờ được liên kết xuyên collection để demo danh sách dãy/phòng, người thuê, hợp đồng, tin đăng, lịch xem, sửa chữa, điện nước, hóa đơn, ở ghép, bài viết, đánh giá và thông báo.
+Dữ liệu demo hiện được lưu trên MongoDB Atlas. Snapshot JSON cục bộ đã được gỡ khỏi repository để tránh lưu thêm một bản sao. Backend kết nối Atlas bằng `MONGODB_URI` và `MONGODB_DATABASE` trong `backend/.env`.
 
 Tất cả tài khoản, email `example.invalid`, số điện thoại, CCCD, hợp đồng, chỉ số và giao dịch là **dữ liệu giả lập**. Tin đăng, hồ sơ và nội dung đều được đánh dấu `[DEMO]` hoặc mô tả là dữ liệu mẫu. Không dùng dữ liệu nhận dạng giả này cho vận hành thật.
 
@@ -34,7 +34,7 @@ Giá nước khác nhau theo địa phương:
 
 Ví dụ nước Hà Nội 17 m³: 10×8.500 + 7×9.900 = **154.300 đồng**, chưa VAT và phí môi trường nước thải. Giá TP.HCM trong demo là giá nước sạch; VAT và phí thoát nước/xử lý nước thải được tính riêng theo thông báo của đơn vị cấp nước. Biểu giá thực tế còn phụ thuộc nhà cung cấp, định mức đã đăng ký và hóa đơn địa phương.
 
-Mỗi document điện/nước trong `chisosdiennuocs.json` lưu biểu giá nguồn trong `bacGia`, hệ số định mức, số người và kết quả từng bậc trong `chiTietBac`. Hóa đơn trong `hoadons.json` lưu bản chụp phép tính tại thời điểm lập hóa đơn. Phép tính dùng chung nằm trong `backend/services/tinh_tien_bac_thang.js`; hóa đơn giữ lại chi tiết để không đổi khi biểu giá về sau thay đổi.
+Mỗi document điện/nước lưu biểu giá nguồn trong `bacGia`, hệ số định mức, số người và kết quả từng bậc trong `chiTietBac`. Hóa đơn lưu bản chụp phép tính tại thời điểm lập hóa đơn. Phép tính dùng chung nằm trong `backend/services/tinh_tien_bac_thang.js`; hóa đơn giữ lại chi tiết để không đổi khi biểu giá về sau thay đổi.
 
 ## Nguồn biểu giá
 
@@ -50,14 +50,6 @@ Giá nước TP.HCM trong dataset là dữ liệu tham khảo theo biểu đơn 
 
 `nguoidungs`, `daytros`, `phongtros`, `nguoithues`, `hopdongs`, `dichvus`, `chisosdiennuocs`, `hoadons`, `yeucausuachuas`, `tindangphongs`, `lichxems`, `hosoogheps`, `baiviets`, `danhgiaphongs`, `thongbaos`.
 
-## Import hoặc dựng lại database
+## Khôi phục database
 
-Các file hiện là snapshot 50 tài liệu/collection và đã được nạp vào Atlas. Không chạy lại `mongoimport` lên database đã có dữ liệu vì sẽ trùng `_id`. Khi cần dựng database mới, chọn database rỗng `quan_ly_phong_tro`, rồi import từng file với `--jsonArray`; không dùng `--drop` trên database đang có dữ liệu.
-
-Ví dụ PowerShell chạy từ thư mục gốc dự án:
-
-```powershell
-mongoimport --uri "<MONGODB_URI>" --db quan_ly_phong_tro --collection chisosdiennuocs --file "backend/database/du_lieu_mau/chisosdiennuocs.json" --jsonArray
-```
-
-Lặp lại với tên collection và file tương ứng. Xem [tài liệu mongoimport](https://www.mongodb.com/docs/database-tools/mongoimport/) và [hướng dẫn import JSON array](https://www.mongodb.com/docs/database-tools/mongoimport/mongoimport-guide/).
+Repository không giữ bản snapshot để import lại. Nếu cần dựng database mới, hãy khôi phục từ bản backup Atlas hoặc một bản backup riêng; tránh import vào database đang có dữ liệu và không dùng `--drop` trên database cần giữ.

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pencil, Plus, RotateCcw, Save, Search, Trash2, Users, X } from 'lucide-react';
 import {
   layDanhSachNguoiThueApi,
@@ -66,7 +66,7 @@ export default function NguoiThue() {
   const [thanhCong, setThanhCong] = useState('');
 
   // Tải danh sách người thuê từ Backend
-  async function taiDanhSach() {
+  const taiDanhSach = useCallback(async () => {
     setDangTai(true);
     setLoi('');
     try {
@@ -78,11 +78,12 @@ export default function NguoiThue() {
     } finally {
       setDangTai(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
-    taiDanhSach();
-  }, []);
+    const timer = window.setTimeout(() => { void taiDanhSach(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [taiDanhSach]);
 
   // Lọc dữ liệu hiển thị theo từ khóa và trạng thái tạm trú
   const danhSachLoc = useMemo(() => {

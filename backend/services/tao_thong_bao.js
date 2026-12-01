@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const ThongBao = require('../models/thong_bao');
+const NguoiThue = require('../models/nguoi_thue');
 
 async function guiThongBao({ nguoiNhanIds, nguoiGuiId = null, loaiThongBao, tieuDe, noiDung, duongDan, doiTuongModel, doiTuongId }) {
   const ids = [...new Set((nguoiNhanIds || []).filter(Boolean).map(String))]
@@ -24,11 +25,9 @@ async function guiThongBao({ nguoiNhanIds, nguoiGuiId = null, loaiThongBao, tieu
 async function layTaiKhoanNguoiThue(nguoiThueIds = []) {
   const ids = nguoiThueIds.map((id) => mongoose.Types.ObjectId.isValid(id) ? new mongoose.Types.ObjectId(String(id)) : null).filter(Boolean);
   if (!ids.length) return [];
-  const records = await mongoose.connection.collection('nguoithues').find(
-    { _id: { $in: ids }, taiKhoanId: { $ne: null } },
-    { projection: { taiKhoanId: 1 } },
-  ).toArray();
-  return records.map((record) => record.taiKhoanId);
+  const records = await NguoiThue.find({ _id: { $in: ids }, nguoiDungId: { $ne: null } })
+    .select('nguoiDungId').lean();
+  return records.map((record) => record.nguoiDungId);
 }
 
 module.exports = { guiThongBao, layTaiKhoanNguoiThue };

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Eye, EyeOff, MessageSquareText, RotateCcw, Send, Star } from 'lucide-react'
 import api from '../../services/api.js'
 import { EmptyState, LoadingRows, Notice, PageHeader, Status } from '../../components/WorkspaceUI.jsx'
@@ -15,7 +15,7 @@ export default function DanhGiaPhong() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true); setError('')
     try {
       const query = new URLSearchParams({ limit: '100' }); if (filter) query.set('trangThai',filter)
@@ -24,8 +24,8 @@ export default function DanhGiaPhong() {
       setReplies((current) => Object.fromEntries(list.map((item) => [item._id,current[item._id] ?? item.phanHoiChuTro?.noiDung ?? ''])))
     } catch (loadError) { setError(errorMessage(loadError,'Không thể tải đánh giá phòng.')) }
     finally { setLoading(false) }
-  }
-  useEffect(() => { load() }, [filter])
+  }, [filter])
+  useEffect(() => { const timer = window.setTimeout(() => { void load() }, 0); return () => window.clearTimeout(timer) }, [load])
 
   async function update(item, payload, message) {
     setBusyId(item._id); setError(''); setSuccess('')

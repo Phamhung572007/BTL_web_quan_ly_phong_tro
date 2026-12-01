@@ -1,0 +1,17 @@
+.tenant-portal__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.tenant-portal__card .panel__heading h2 { display: inline-flex; align-items: center; gap: 8px; }
+.tenant-portal__card .panel__body { display: grid; gap: 7px; color: #52647d; font-size: 12px; }
+.tenant-portal__card strong { color: #233650; font-size: 15px; }
+.tenant-portal__card p { margin: 0; line-height: 1.5; }
+.tenant-portal__card small { color: #728198; }
+.tenant-portal__invoices .panel__heading h2 { margin: 0; color: #293b55; font-size: 13px; }
+.tenant-portal__invoices .panel__heading p { margin: 4px 0 0; color: #687991; font-size: 10px; }
+.tenant-portal__invoices .panel__heading .text-link { display: inline-flex; align-items: center; gap: 4px; }
+@media (max-width: 640px) { .tenant-portal__cards { grid-template-columns: 1fr; } }
+.tenant-invoice-detail { display: grid; gap: 8px; min-width: 480px; padding: 14px; color: var(--text, #18283f); background: #f6f8fb; border-radius: 10px; }
+.tenant-invoice-detail > div { display: flex; justify-content: space-between; gap: 20px; }
+.tenant-invoice-detail > div > span { text-align: right; }
+.tenant-invoice-detail__sub { color: #68778d; font-size: 12px; padding-left: 14px; }
+.tenant-invoice-detail__total { border-top: 1px solid #dce3ec; padding-top: 8px; }
+.tenant-invoice-detail__payments { display: grid !important; justify-content: stretch !important; gap: 4px !important; border-top: 1px solid #dce3ec; padding-top: 8px; }
+.tenant-invoice-detail__payments span { color: #68778d; font-size: 12px; }

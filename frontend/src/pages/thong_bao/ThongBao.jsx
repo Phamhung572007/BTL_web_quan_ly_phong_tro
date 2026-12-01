@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Banknote, Bell, CalendarClock, Check, CheckCheck, ExternalLink, FileText, RotateCcw, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import api from '../../services/api.js'
@@ -27,7 +27,7 @@ export default function ThongBao() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true); setError('')
     const [listResult, unreadResult] = await Promise.allSettled([
       api.get(`/thong-bao?limit=100${onlyUnread ? '&chuaDoc=true' : ''}`),
@@ -37,8 +37,8 @@ export default function ThongBao() {
     else setError(errorMessage(listResult.reason,'Không thể tải thông báo.'))
     if (unreadResult.status === 'fulfilled') setUnread(unreadResult.value.data?.total || 0)
     setLoading(false)
-  }
-  useEffect(() => { load() }, [onlyUnread])
+  }, [onlyUnread])
+  useEffect(() => { const timer = window.setTimeout(() => { void load() }, 0); return () => window.clearTimeout(timer) }, [load])
 
   async function markRead(item) {
     setBusyId(item._id); setError(''); setSuccess('')

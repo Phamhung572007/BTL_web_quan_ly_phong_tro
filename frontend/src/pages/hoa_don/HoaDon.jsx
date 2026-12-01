@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Banknote, FilePlus2, RotateCcw, Sparkles } from 'lucide-react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import api from '../../services/api.js'
@@ -39,7 +39,7 @@ export default function HoaDon() {
   const [success, setSuccess] = useState('')
   const [roomError, setRoomError] = useState('')
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true); setError('')
     const params = new URLSearchParams({ ...period, limit: '100' })
     if (status) params.set('trangThai', status)
@@ -50,8 +50,8 @@ export default function HoaDon() {
     if (roomResult.status === 'fulfilled') { setRooms(roomResult.value.data || []); setRoomError('') }
     else setRoomError('Danh sách phòng chưa khả dụng. Có thể tạo hóa đơn hàng loạt cho các phòng đang thuê qua API.')
     setLoading(false)
-  }
-  useEffect(() => { load() }, [period.thang, period.nam, status, detailId, roomFilter])
+  }, [period, status, detailId, roomFilter])
+  useEffect(() => { const timer = window.setTimeout(() => { void load() }, 0); return () => window.clearTimeout(timer) }, [load])
 
   const totals = useMemo(() => items.reduce((acc, invoice) => ({
     total: acc.total + Number(invoice.tongTien || 0), paid: acc.paid + Number(invoice.daThanhToan || 0), debt: acc.debt + Math.max(0, Number(invoice.tongTien || 0) - Number(invoice.daThanhToan || 0)),

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useAuth } from '../../contexts/useAuth.js';
 import { dangNhapApi, dangKyApi } from '../../services/tai_khoan_service.js';
 
 import logoNgoiNha from '../../assets/icons/logo-ngoi-nha.svg';
@@ -82,6 +82,8 @@ export default function DangNhap() {
 
     // Các ràng buộc bổ sung riêng cho chế độ Đăng ký
     if (laDangKy) {
+      if (form.matKhau.length < 8) return 'Mật khẩu đăng ký cần ít nhất 8 ký tự.';
+      if (form.matKhau.length > 72) return 'Mật khẩu đăng ký tối đa 72 ký tự.';
       if (!form.hoTen.trim()) return 'Vui lòng nhập họ và tên.';
       if (!form.soDienThoai.trim()) return 'Vui lòng nhập số điện thoại.';
       if (!/^(0|\+84)[0-9]{9,10}$/.test(form.soDienThoai.trim())) {
@@ -249,6 +251,8 @@ export default function DangNhap() {
                 name="matKhau"
                 className="auth-input"
                 placeholder="Mật khẩu"
+                minLength={laDangKy ? 8 : 1}
+                maxLength={72}
                 value={form.matKhau}
                 onChange={xuLyThayDoi}
               />

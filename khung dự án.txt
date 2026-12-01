@@ -1,116 +1,99 @@
-QuanLyNhaTro/
-│
-├── frontend/                     # Mã nguồn phía giao diện người dùng (React.js)
-│   └── src/                      # Thư mục mã nguồn chính của Frontend
-│       ├── components/           # Thành phần dùng chung: Header, Sidebar, Modal, Card, Button, bản đồ, bộ lọc, lịch hẹn...
-│       ├── pages/                # Các màn hình/trang giao diện chính theo từng chức năng nghiệp vụ
-│       │   ├── trang_chu/        # Landing page công khai: tìm phòng, phòng nổi bật, tin tức/sự kiện
-│       │   ├── dang_nhap/        # Đăng nhập và đăng ký tài khoản Chủ trọ / Khách thuê
-│       │   ├── day_tro/          # Quản lý danh sách dãy/tòa nhà và chi tiết dãy trọ
-│       │   ├── phong_tro/        # Chủ trọ quản lý phòng, giá và trạng thái (trống / đang thuê / bảo trì)
-│       │   ├── hop_dong/         # Lập mới, xem chi tiết, gia hạn và thanh lý hợp đồng thuê nhà
-│       │   ├── lich_xem/         # Danh sách lịch hẹn xem phòng, tạo hẹn và theo dõi trạng thái
-│       │   ├── dien_nuoc/        # Nhập và xem lịch sử chỉ số điện, nước định kỳ
-│       │   ├── dich_vu/          # Cấu hình dịch vụ và đơn giá điện, nước, wifi, rác...
-│       │   ├── hoa_don/          # Tạo, quản lý và theo dõi trạng thái thanh toán hóa đơn
-│       │   ├── thong_ke/         # Báo cáo doanh thu, công nợ và tỷ lệ lấp đầy phòng trọ
-│       │   ├── nguoi_thue/       # Quản lý người thuê, hồ sơ cá nhân và thông tin tạm trú
-│       │   ├── tai_khoan/        # Hồ sơ cá nhân, đổi mật khẩu và tùy chọn tài khoản
-│       │   ├── tim_phong/        # Tìm phòng dạng danh sách/bản đồ, lọc kết quả và xem chi tiết tin
-│       │   ├── dang_tin/         # Chủ trọ tạo, chỉnh sửa, ẩn/đăng tin phòng cho thuê
-│       │   ├── o_ghep/           # Tìm bạn ở ghép bằng bản đồ và danh sách hồ sơ phù hợp
-│       │   ├── bang_tin/         # Bảng tin và nội dung/sự kiện cộng đồng
-│       │   ├── danh_gia_phong/   # Xem và gửi đánh giá phòng trọ
-│       │   ├── thong_bao/        # Danh sách thông báo và trạng thái đã đọc
-│       │   └── sua_chua/         # Gửi yêu cầu, tiếp nhận và theo dõi tiến độ sửa chữa
-│       │
-│       ├── services/             # Tập hợp các hàm gọi API (Axios/Fetch) để lấy hoặc gửi dữ liệu lên Backend
-│       ├── routes/               # Cấu hình định tuyến trang (React Router: phân quyền Private Route / Public Route)
-│       └── App.jsx               # Component gốc tích hợp router và render giao diện chính toàn dự án
-│
-├── backend/                      # Mã nguồn phía máy chủ xử lý dữ liệu (Node.js / Express.js)
-│   ├── config/                   # Cấu hình kết nối hệ thống
-│   │   └── ket_noi_database.js   # Khởi tạo kết nối tới cơ sở dữ liệu MongoDB bằng Mongoose
-│   │
-│   ├── models/                   # Định nghĩa cấu trúc dữ liệu (Schemas / Models) trong MongoDB
-│   │   ├── nguoi_dung.js         # Cấu trúc tài khoản (Chủ trọ / Khách thuê: email, mật khẩu băm, quyền role)
-│   │   ├── day_tro.js            # Cấu trúc dãy trọ / tòa nhà (tên dãy, địa chỉ, tổng số phòng)
-│   │   ├── phong_tro.js          # Cấu trúc phòng trọ (số phòng, giá thuê, diện tích, tiện nghi, trạng thái)
-│   │   ├── nguoi_thue.js         # Thông tin chi tiết khách thuê (Họ tên, SĐT, CCCD, quê quán, phòng đang ở)
-│   │   ├── hop_dong.js           # Thông tin hợp đồng (ngày bắt đầu/kết thúc, tiền cọc, điều khoản thuê)
-│   │   ├── chi_so_dien_nuoc.js   # Lưu chỉ số điện nước (chỉ số cũ, chỉ số mới, tháng/năm ghi)
-│   │   ├── hoa_don.js            # Cấu trúc hóa đơn (tiền phòng + điện + nước + dịch vụ, trạng thái đã/chưa thanh toán)
-│   │   ├── yeu_cau_sua_chua.js   # Yêu cầu sửa chữa (mô tả, ảnh, mức độ ưu tiên, trạng thái)
-│   │   ├── dich_vu.js            # Dịch vụ áp dụng và đơn giá theo dãy/phòng
-│   │   ├── lich_xem.js           # Lịch hẹn xem phòng, người đặt, thời gian và trạng thái
-│   │   ├── tin_dang_phong.js     # Tin đăng tham chiếu phòng, chủ đăng, ảnh và trạng thái duyệt
-│   │   ├── ho_so_o_ghep.js       # Nhu cầu và tiêu chí tìm người ở ghép
-│   │   ├── bai_viet.js           # Bài viết/tin tức trong bảng tin
-│   │   ├── danh_gia_phong.js     # Điểm số và nội dung đánh giá phòng
-│   │   └── thong_bao.js          # Thông báo theo tài khoản và trạng thái đã đọc
-│   │
-│   ├── controllers/              # Tầng xử lý logic nghiệp vụ chính của ứng dụng
-│   │   ├── dang_nhap_controller.js # Xử lý đăng nhập, kiểm tra mật khẩu (bcryptjs) và trả về JWT Token
-│   │   ├── tai_khoan_controller.js # Xem/cập nhật hồ sơ và đổi mật khẩu
-│   │   ├── phong_tro_controller.js # Thực hiện CRUD (Thêm, xem, sửa, xóa) danh sách phòng trọ
-│   │   ├── hop_dong_controller.js  # Tính toán tiền cọc, lập hợp đồng mới, gia hạn hoặc chấm dứt hợp đồng
-│   │   ├── dien_nuoc_controller.js # Ghi chỉ số, tự động tính số kWh điện và m³ nước tiêu thụ trong tháng
-│   │   ├── hoa_don_controller.js   # Tự động cộng tổng tiền phòng + điện + nước + dịch vụ, xác nhận thanh toán
-│   │   ├── sua_chua_controller.js  # Tiếp nhận yêu cầu sửa chữa, cập nhật trạng thái xử lý và chi phí phát sinh
-│   │   ├── nguoi_thue_controller.js# Thêm khách thuê vào phòng và cập nhật hồ sơ người thuê
-│   │   ├── thong_ke_controller.js  # Tính doanh thu, công nợ và số phòng trống
-│   │   ├── day_tro_controller.js   # CRUD dãy trọ và kiểm tra điều kiện xóa
-│   │   ├── dich_vu_controller.js   # CRUD dịch vụ và đơn giá
-│   │   ├── lich_xem_controller.js  # Tạo, duyệt, đổi lịch và hủy lịch xem phòng
-│   │   ├── tin_dang_controller.js  # Tìm kiếm, đăng, cập nhật và ẩn tin phòng
-│   │   ├── o_ghep_controller.js    # Quản lý hồ sơ và tìm gợi ý ở ghép
-│   │   ├── bang_tin_controller.js  # Đọc và quản lý bài viết/bản tin
-│   │   ├── danh_gia_controller.js  # Gửi, xem và kiểm duyệt đánh giá phòng
-│   │   └── thong_bao_controller.js # Truy vấn và đánh dấu đã đọc thông báo
-│   │
-│   ├── routes/                   # Khai báo các đường dẫn API Endpoint tiếp nhận request từ Frontend
-│   │   ├── dang_nhap_routes.js    # Định nghĩa endpoint xác thực (ví dụ: POST /api/auth/login, POST /api/auth/register)
-│   │   ├── tai_khoan_routes.js    # Endpoint hồ sơ tài khoản và đổi mật khẩu
-│   │   ├── upload_routes.js      # Endpoint tải ảnh phòng, hồ sơ và sự cố
-│   │   ├── phong_tro_routes.js    # Định nghĩa endpoint phòng trọ (GET/POST/PUT/DELETE /api/phong-tro)
-│   │   ├── hop_dong_routes.js     # Định nghĩa endpoint hợp đồng (GET/POST/PUT /api/hop-dong)
-│   │   ├── dien_nuoc_routes.js    # Định nghĩa endpoint điện nước (GET/POST /api/dien-nuoc)
-│   │   ├── hoa_don_routes.js      # Định nghĩa endpoint hóa đơn (GET/POST/PUT /api/hoa-don)
-│   │   ├── sua_chua_routes.js     # Định nghĩa endpoint sửa chữa (GET/POST/PUT /api/sua-chua)
-│   │   ├── nguoi_thue_routes.js   # Định nghĩa endpoint người thuê (GET/POST/PUT/DELETE /api/nguoi-thue)
-│   │   ├── thong_ke_routes.js     # Định nghĩa endpoint báo cáo thống kê (GET /api/thong-ke)
-│   │   ├── day_tro_routes.js      # Endpoint quản lý dãy/tòa nhà
-│   │   ├── dich_vu_routes.js      # Endpoint dịch vụ và đơn giá
-│   │   ├── lich_xem_routes.js     # Endpoint lịch hẹn xem phòng
-│   │   ├── tin_dang_routes.js     # Endpoint đăng/ẩn tin; tìm phòng trống dùng API tìm kiếm chung
-│   │   ├── o_ghep_routes.js       # Endpoint hồ sơ và tìm người ở ghép
-│   │   ├── bang_tin_routes.js     # Endpoint bảng tin
-│   │   ├── danh_gia_routes.js     # Endpoint đánh giá phòng
-│   │   └── thong_bao_routes.js    # Endpoint thông báo
-│   │
-│   ├── middleware/               # Tầng lọc xử lý trung gian trước khi gửi request tới Controller
-│   │   ├── xu_ly_loi.js          # Tập trung bắt và trả về thông báo lỗi chuẩn định dạng JSON (Global Error Handler)
-│   │   ├── xac_thuc.js           # Kiểm tra chuỗi JWT Token gửi kèm trong Header để xác minh và phân quyền tài khoản
-│   │   ├── kiem_tra_du_lieu.js   # Validate dữ liệu đầu vào bằng express-validator (kiểm tra định dạng email, SĐT...)
-│   │   └── upload.js             # Cấu hình Multer xử lý tải tệp/hình ảnh (ảnh phòng trọ, ảnh CCCD, ảnh sự cố)
-│   │
-│   ├── utils/                    # Các hàm tiện ích dùng lại trong nhiều nơi ở Backend
-│   │   └── generateToken.js      # Hàm tạo và ký chuỗi mã hóa JWT Token từ thông tin User ID
-│   │
-│   ├── uploads/                  # Thư mục vật lý lưu trữ các tệp tin và ảnh được tải lên từ ứng dụng
-│   ├── services/                 # Nghiệp vụ dùng chung: tính cước, tạo thông báo và gửi email
-│   ├── .env                      # Lưu các biến môi trường bí mật (PORT, MONGODB_URI, JWT_SECRET...)
-│   ├── server.js                 # File khởi chạy chính của Server, nạp các Middleware, Route và lắng nghe Cổng (Port)
-│   ├── package.json              # File cấu hình gốc của dự án Node.js (tên dự án, danh sách thư viện dependencies)
-│   └── package-lock.json         # File khóa chi tiết phiên bản của từng thư viện được cài đặt trong node_modules
-│
-├── TAI_LIEU_API.md               # Tài liệu chi tiết mô tả danh sách API, phương thức (GET/POST/PUT/DELETE), tham số và kết quả trả về
-├── .gitignore                    # Khai báo danh sách các file/thư mục không được đẩy lên Git (node_modules, .env, uploads)
-└── README.md                     # Tài liệu hướng dẫn cài đặt môi trường, cách chạy dự án và tổng quan về hệ thống
+CẤU TRÚC DỰ ÁN WEB QUẢN LÝ PHÒNG TRỌ
+=====================================
 
-ĐỐI CHIẾU CÁC MÀN HÌNH FIGMA
-- Đã có trong khung: đăng nhập/đăng ký; quản lý phòng, hợp đồng, điện nước, hóa đơn, thống kê, người thuê/tạm trú và sửa chữa.
-- Bổ sung theo các màn hình và điều hướng nhìn thấy trong ảnh: landing page; tìm phòng dạng bản đồ/danh sách và chi tiết tin; đăng tin; lịch xem phòng; tìm người ở ghép; bảng tin; đánh giá phòng; thông báo.
-- Bổ sung phần cấu trúc còn thiếu so với phân công hiện tại: giao diện dịch vụ/đơn giá và controller/route cho dãy trọ.
-- Modal gửi yêu cầu sửa chữa và hộp thoại thao tác là trạng thái của trang, không tách thành route riêng.
-- Ảnh cho thấy cả luồng công khai tìm thuê phòng và luồng quản trị chủ trọ; cần phân quyền rõ giữa hai luồng.
+Thư mục gốc: BTL_web_quan_ly_phong_tro
+
+frontend/
+├── src/
+│   ├── assets/icons/             Biểu tượng giao diện
+│   ├── components/               ChuTroLayout, PublicNavbar, DiscoveryHeader,
+│   │                               DiscoveryLocationFilters, MapView, WorkspaceUI
+│   ├── contexts/                 Trạng thái đăng nhập và hook useAuth
+│   ├── hooks/                    Hook dùng chung, hiện có useDebounce
+│   ├── pages/
+│   │   ├── trang_chu/            Trang chủ công khai
+│   │   ├── dang_nhap/            Đăng nhập và đăng ký
+│   │   ├── tim_phong/            Tìm phòng, bản đồ, bộ lọc và chi tiết tin
+│   │   ├── dang_tin/             Chủ trọ quản lý tin cho thuê
+│   │   ├── o_ghep/               Tìm và đăng hồ sơ ở ghép
+│   │   ├── day_tro/              Quản lý dãy trọ
+│   │   ├── phong_tro/             Quản lý phòng, loại phòng và trạng thái
+│   │   ├── hop_dong/              Quản lý hợp đồng
+│   │   ├── nguoi_thue/            Quản lý khách thuê
+│   │   ├── khach_thue/            Cổng thông tin người thuê
+│   │   ├── dien_nuoc/             Ghi chỉ số điện nước
+│   │   ├── dich_vu/               Cấu hình dịch vụ và đơn giá
+│   │   ├── hoa_don/               Lập và theo dõi hóa đơn
+│   │   ├── thong_ke/              Doanh thu, công nợ và điều phối phòng
+│   │   ├── lich_xem/              Quản lý lịch xem phòng
+│   │   ├── sua_chua/              Yêu cầu sửa chữa
+│   │   ├── bang_tin/               Bài viết và sự kiện
+│   │   ├── danh_gia_phong/         Đánh giá phòng
+│   │   └── thong_bao/              Hộp thư thông báo
+│   ├── routes/                    Route công khai, khách thuê và chủ trọ
+│   ├── services/                  Gọi API backend
+│   ├── store/                     Redux store và slice chỉ số điện nước
+│   ├── utils/                     Chuẩn hóa tin đăng và hàm tiện ích
+│   ├── App.jsx                    Khai báo ứng dụng và router
+│   ├── App.css
+│   └── main.jsx                  Điểm khởi chạy React
+├── .env.example                  Mẫu cấu hình VITE_API_URL
+├── package.json
+└── package-lock.json
+
+backend/
+├── config/                       Kết nối MongoDB bằng Mongoose
+├── controllers/                  bang_tin, dang_nhap, danh_gia, day_tro,
+│                                   dich_vu, dien_nuoc, hoa_don, hop_dong,
+│                                   khach_thue_portal, lich_xem, nguoi_thue,
+│                                   o_ghep, phong_tro, sua_chua, tai_khoan,
+│                                   thong_bao, thong_ke, tin_dang
+├── database/                     Ghi chú về dữ liệu; không chứa bộ JSON dữ liệu mẫu
+├── middleware/                   Xác thực, phân quyền, kiểm tra dữ liệu,
+│                                   upload và xử lý lỗi
+├── models/                       bai_viet, chi_so_dien_nuoc, danh_gia_phong,
+│                                   day_tro, dich_vu, ho_so_o_ghep, hoa_don,
+│                                   hop_dong, lich_xem, nguoi_dung, nguoi_thue,
+│                                   phong_tro, thong_bao, tin_dang_phong,
+│                                   yeu_cau_sua_chua
+├── routes/                       bang_tin, dang_nhap, danh_gia, day_tro,
+│                                   dich_vu, dien_nuoc, hoa_don, hop_dong,
+│                                   hung_route_helpers, khach_thue_portal,
+│                                   lich_xem, nguoi_thue, o_ghep, phong_tro,
+│                                   sua_chua, tai_khoan, thong_bao, thong_ke,
+│                                   tin_dang, upload
+├── services/                     lap_hoa_don, tao_thong_bao, tinh_gia_chi_so,
+│                                   tinh_tien_bac_thang
+├── utils/                        chuan_hoa_so, du_lieu_phong, generateToken,
+│                                   jwt_secret, phan_hoi_api, phan_trang
+├── .env.example                  Mẫu cấu hình backend
+├── package.json
+├── package-lock.json
+└── server.js                     Nạp middleware, kiểm tra sức khỏe và mount API
+
+Tài liệu, cấu hình và công cụ ở thư mục gốc:
+- README.md: cài đặt, cấu hình và cách chạy.
+- PRODUCT.md: mô tả sản phẩm.
+- TAI_LIEU_API.md: hợp đồng API của các module.
+- phân chia công việc.txt: phân công và tiến độ nhóm.
+- RAP_SOAT_DE_TAI.md: đối chiếu yêu cầu đề tài và các mục bàn giao.
+- .gitignore: loại trừ node_modules, file môi trường riêng và tệp tải lên.
+- .impeccable/: cấu hình thiết kế và ghi chú các bề mặt giao diện.
+- .postman/ và postman/: cấu hình cùng bộ sưu tập API để làm việc với Postman.
+
+CÁC LUỒNG CHÍNH
+----------------
+- Khách chưa đăng nhập có thể xem trang chủ, tìm phòng và tìm người ở ghép.
+- Khách có thể gửi yêu cầu xem phòng; các trang quản lý yêu cầu vai trò phù hợp.
+- Chủ trọ quản lý dãy/phòng, hợp đồng, tin đăng, dịch vụ, điện nước, hóa đơn,
+  lịch xem, sửa chữa, thống kê và các nội dung cộng đồng.
+- Loại phòng được lưu trong hồ sơ phòng trọ và được dùng khi tìm kiếm tin.
+  Địa chỉ tin đăng lấy từ địa chỉ dãy trọ chứa phòng.
+- Frontend gọi backend qua VITE_API_URL; backend đọc cấu hình MongoDB Atlas
+  và cổng chạy từ backend/.env. Chỉ commit các file .env.example.
+
+GHI CHÚ GIAO DIỆN
+-----------------
+Các hộp thoại tạo/sửa/xem chi tiết là trạng thái bên trong trang, không phải
+route riêng. Giao diện công khai và khu vực chủ trọ dùng các layout/điều hướng
+riêng để giữ đúng quyền truy cập.
