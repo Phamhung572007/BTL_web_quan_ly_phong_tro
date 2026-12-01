@@ -54,6 +54,11 @@ const nguoiThueSchema = new mongoose.Schema(
       type: String,
       default: '',
     },
+    ngheNghiep: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     anhCccdMatTruoc: {
       type: String,
       default: '',

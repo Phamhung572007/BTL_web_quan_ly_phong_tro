@@ -134,6 +134,10 @@ export default function NguoiThue() {
       setLoi('Vui lòng nhập số điện thoại liên hệ.');
       return;
     }
+    if (!form.cccd.trim()) {
+      setLoi('Vui lòng nhập số CCCD/CMND.');
+      return;
+    }
 
     setDangLuu(true);
     setLoi('');
@@ -255,10 +259,11 @@ export default function NguoiThue() {
               </label>
 
               <label className="field-label">
-                Số CCCD / CMND
+                Số CCCD / CMND *
                 <input
                   className="field"
                   type="text"
+                  required
                   maxLength={12}
                   placeholder="001200xxxxxx"
                   value={form.cccd}
