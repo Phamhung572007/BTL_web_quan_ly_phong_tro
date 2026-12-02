@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { Component, lazy, Suspense } from "react";
 import { Link, Routes, Route } from "react-router-dom";
 import TimPhong from "../pages/tim_phong/TimPhong.jsx";
 import OGhep from "../pages/o_ghep/OGhep.jsx";
@@ -9,9 +9,35 @@ import { EmptyState } from "../components/WorkspaceUI.jsx";
 const SuaChua = lazy(() => import("../pages/sua_chua/SuaChua.jsx"));
 const TaiKhoan = lazy(() => import("../pages/tai_khoan/TaiKhoan.jsx"));
 
+class KhachThueErrorBoundary extends Component {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error) {
+    console.error('Lỗi khi hiển thị cổng người thuê:', error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <section className="page-state" role="alert">
+          <h1>Không thể hiển thị cổng người thuê</h1>
+          <p>Dữ liệu trang chưa đúng định dạng. Hãy tải lại; nếu lỗi còn tiếp diễn, gửi ảnh Console để kiểm tra.</p>
+          <button className="button button--primary" onClick={() => window.location.reload()}>Tải lại trang</button>
+        </section>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function KhachThueRoutes() {
   return (
     <Suspense fallback={<section className="page-state" role="status">Đang tải trang…</section>}>
+    <KhachThueErrorBoundary>
     <Routes>
       <Route index element={<BaoVeRoute vaiTroChoPhep={["KHACH_THUE"]}><KhachThueHome /></BaoVeRoute>} />
       <Route path="hoa-don" element={<BaoVeRoute vaiTroChoPhep={["KHACH_THUE"]}><KhachThueHome tab="invoices" /></BaoVeRoute>} />
@@ -53,6 +79,7 @@ export default function KhachThueRoutes() {
         }
       />
     </Routes>
+    </KhachThueErrorBoundary>
     </Suspense>
   );
 }

@@ -8,6 +8,24 @@ import PublicNavbar from '../../components/PublicNavbar.jsx'
 import { errorMessage, formatDate, formatMoney, formatNumber } from '../../utils/format.js'
 import './KhachThueHome.css'
 
+function apiData(response) {
+  return response?.data?.data ?? response?.data ?? response ?? null
+}
+
+function asList(value) {
+  return Array.isArray(value) ? value.filter((item) => item && typeof item === 'object') : []
+}
+
+function displayValue(value, fallback = '—') {
+  if (typeof value === 'string' || typeof value === 'number') return String(value)
+  if (value && typeof value === 'object') {
+    for (const key of ['tenDayTro', 'tenDichVu', 'soPhong', 'hoTen', 'ten', 'name', 'label', 'email', '_id']) {
+      if (typeof value[key] === 'string' || typeof value[key] === 'number') return String(value[key])
+    }
+  }
+  return fallback
+}
+
 export default function KhachThueHome({ tab = 'overview' }) {
   const { id: invoiceId } = useParams()
   const [portal, setPortal] = useState(null)
@@ -21,12 +39,14 @@ export default function KhachThueHome({ tab = 'overview' }) {
       try {
         const response = await api.get('/khach-thue/cua-toi')
         if (!active) return
+        const portalData = apiData(response)
         if (invoiceId) {
           const invoiceResponse = await api.get(`/khach-thue/hoa-don/${invoiceId}`)
-          if (active) setPortal({ ...response.data, hoaDon: invoiceResponse.data ? [invoiceResponse.data] : [] })
+          const invoice = apiData(invoiceResponse)
+          if (active) setPortal({ ...(portalData || {}), hoaDon: invoice ? [invoice] : [] })
           if (active) setExpandedInvoiceId(invoiceId)
         } else {
-          setPortal(response.data || null)
+          setPortal(portalData)
         }
       } catch (loadError) {
         if (active) setError(errorMessage(loadError, 'Không thể tải thông tin người thuê.'))
@@ -39,7 +59,7 @@ export default function KhachThueHome({ tab = 'overview' }) {
   }, [invoiceId])
 
   const isInvoices = tab === 'invoices'
-  const invoices = portal?.hoaDon || []
+  const invoices = asList(portal?.hoaDon)
 
   return (
     <>
@@ -68,8 +88,8 @@ export default function KhachThueHome({ tab = 'overview' }) {
               <div className="panel__body">
                 {portal.phong ? (
                   <>
-                    <strong>{portal.phong.dayTroId?.tenDayTro || 'Dãy trọ'} · Phòng {portal.phong.soPhong}</strong>
-                    <p>{portal.phong.dayTroId?.diaChi || 'Chưa có địa chỉ dãy trọ'}</p>
+                    <strong>{displayValue(portal.phong.dayTroId?.tenDayTro, 'Dãy trọ')} · Phòng {displayValue(portal.phong.soPhong)}</strong>
+                    <p>{displayValue(portal.phong.dayTroId?.diaChi, 'Chưa có địa chỉ dãy trọ')}</p>
                     {portal.hopDong && <small>Hợp đồng đến {formatDate(portal.hopDong.ngayKetThuc)}</small>}
                   </>
                 ) : (
@@ -85,7 +105,7 @@ export default function KhachThueHome({ tab = 'overview' }) {
                   <>
                     <strong>{formatMoney(portal.hopDong.giaThueChot)} / tháng</strong>
                     <p>{formatDate(portal.hopDong.ngayBatDau)} – {formatDate(portal.hopDong.ngayKetThuc)}</p>
-                    <Status value={portal.hopDong.trangThai} />
+                    <Status value={displayValue(portal.hopDong.trangThai, 'CHUA_CAP_NHAT')} />
                   </>
                 ) : <p>Hiện không có hợp đồng đang hiệu lực.</p>}
               </div>
@@ -105,7 +125,11 @@ export default function KhachThueHome({ tab = 'overview' }) {
                   <table className="data-table">
                     <thead><tr><th>Kỳ</th><th>Tiền phòng</th><th>Điện nước & dịch vụ</th><th>Tổng</th><th>Còn nợ</th><th>Hạn thanh toán</th><th>Trạng thái</th></tr></thead>
                     <tbody>{invoices.map((invoice) => {
-                      const services = (invoice.cacKhoanThu || []).reduce((sum, item) => sum + (Number(item.thanhTien) || 0), 0)
+                      const charges = asList(invoice.cacKhoanThu)
+                      const electricTiers = asList(invoice.chiTietDien?.chiTietBac)
+                      const waterTiers = asList(invoice.chiTietNuoc?.chiTietBac)
+                      const payments = asList(invoice.lichSuThanhToan)
+                      const services = charges.reduce((sum, item) => sum + (Number(item.thanhTien) || 0), 0)
                       const due = Math.max(0, (Number(invoice.tongTien) || 0) - (Number(invoice.daThanhToan) || 0))
                       const isExpanded = expandedInvoiceId === invoice._id
                       return (
@@ -113,7 +137,7 @@ export default function KhachThueHome({ tab = 'overview' }) {
                           <tr>
                             <td>
                               <button className="text-link" type="button" aria-expanded={isExpanded} onClick={() => setExpandedInvoiceId(isExpanded ? '' : invoice._id)}>
-                                Tháng {invoice.thang}/{invoice.nam} {isExpanded ? '−' : '+'}
+                                Tháng {displayValue(invoice.thang)}/{displayValue(invoice.nam)} {isExpanded ? '−' : '+'}
                               </button>
                               <Link className="text-link tenant-invoice-open" to={`/khach-thue/hoa-don/${invoice._id}`}>Mở hóa đơn</Link>
                             </td>
@@ -128,13 +152,13 @@ export default function KhachThueHome({ tab = 'overview' }) {
                             <div className="tenant-invoice-detail">
                               <div><strong>Tiền phòng</strong><span>{formatMoney(invoice.tienPhong)}</span></div>
                               <div><strong>Điện</strong><span>{formatNumber(invoice.chiTietDien?.chiSoCu)} → {formatNumber(invoice.chiTietDien?.chiSoMoi)} ({formatNumber(invoice.chiTietDien?.tieuThu, 2)} kWh) · {formatMoney(invoice.tienDien)}</span></div>
-                              {(invoice.chiTietDien?.chiTietBac || []).map((tier) => <div className="tenant-invoice-detail__sub" key={`e-${tier.bac}`}><span>Bậc {tier.bac} · {formatNumber(tier.soLuong, 2)} kWh × {formatMoney(tier.donGia)}</span><span>{formatMoney(tier.thanhTien)}</span></div>)}
+                              {electricTiers.map((tier) => <div className="tenant-invoice-detail__sub" key={`e-${tier.bac}`}><span>Bậc {displayValue(tier.bac)} · {formatNumber(tier.soLuong, 2)} kWh × {formatMoney(tier.donGia)}</span><span>{formatMoney(tier.thanhTien)}</span></div>)}
                               <div><strong>Nước</strong><span>{formatNumber(invoice.chiTietNuoc?.chiSoCu)} → {formatNumber(invoice.chiTietNuoc?.chiSoMoi)} ({formatNumber(invoice.chiTietNuoc?.tieuThu, 2)} m³) · {formatMoney(invoice.tienNuoc)}</span></div>
-                              {(invoice.chiTietNuoc?.chiTietBac || []).map((tier) => <div className="tenant-invoice-detail__sub" key={`w-${tier.bac}`}><span>Bậc {tier.bac} · {formatNumber(tier.soLuong, 2)} m³ × {formatMoney(tier.donGia)}</span><span>{formatMoney(tier.thanhTien)}</span></div>)}
-                              {(invoice.cacKhoanThu || []).map((item, index) => <div key={`${item.maDichVu || item.tenDichVu}-${index}`}><strong>{item.tenDichVu}</strong><span>{formatNumber(item.soLuong)} × {formatMoney(item.donGia)} = {formatMoney(item.thanhTien)}</span></div>)}
+                              {waterTiers.map((tier) => <div className="tenant-invoice-detail__sub" key={`w-${tier.bac}`}><span>Bậc {displayValue(tier.bac)} · {formatNumber(tier.soLuong, 2)} m³ × {formatMoney(tier.donGia)}</span><span>{formatMoney(tier.thanhTien)}</span></div>)}
+                              {charges.map((item, index) => <div key={`${displayValue(item.maDichVu || item.tenDichVu)}-${index}`}><strong>{displayValue(item.tenDichVu, 'Dịch vụ')}</strong><span>{formatNumber(item.soLuong)} × {formatMoney(item.donGia)} = {formatMoney(item.thanhTien)}</span></div>)}
                               {Number(invoice.giamTru) > 0 && <div><strong>Giảm trừ</strong><span>−{formatMoney(invoice.giamTru)}</span></div>}
                               <div className="tenant-invoice-detail__total"><strong>Đã thanh toán</strong><span>{formatMoney(invoice.daThanhToan)} · Còn nợ {formatMoney(due)}</span></div>
-                              {(invoice.lichSuThanhToan || []).length > 0 && <div className="tenant-invoice-detail__payments"><strong>Lịch sử thanh toán</strong>{invoice.lichSuThanhToan.map((payment) => <span key={payment._id}>{formatDate(payment.thanhToanLuc)} · {formatMoney(payment.soTien)} · {payment.phuongThuc}</span>)}</div>}
+                              {payments.length > 0 && <div className="tenant-invoice-detail__payments"><strong>Lịch sử thanh toán</strong>{payments.map((payment) => <span key={payment._id}>{formatDate(payment.thanhToanLuc)} · {formatMoney(payment.soTien)} · {displayValue(payment.phuongThuc, 'Khác')}</span>)}</div>}
                             </div>
                           </td></tr>}
                         </Fragment>

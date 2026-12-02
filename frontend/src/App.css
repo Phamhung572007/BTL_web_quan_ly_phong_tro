@@ -264,11 +264,15 @@
 .meter-kind--water { border-color: #d9ecef; background: #f6fbfc; }
 .meter-kind__title { grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 6px; color: #355577; font-size: 11px; font-weight: 700; }
 .bulk-meter-table { width: 100%; overflow: auto; }
-.bulk-meter-head, .bulk-meter-row { min-width: 690px; display: grid; grid-template-columns: minmax(125px, 1.2fr) repeat(4, minmax(95px, 1fr)); align-items: center; gap: 9px; }
+.bulk-meter-head, .bulk-meter-row { min-width: 790px; display: grid; grid-template-columns: minmax(130px, 1.15fr) minmax(78px, .65fr) repeat(4, minmax(95px, 1fr)); align-items: center; gap: 9px; }
 .bulk-meter-head { padding: 0 0 7px; color: #687991; font-size: 9px; font-weight: 700; text-transform: uppercase; }
 .bulk-meter-row { padding: 8px 0; border-top: 1px solid #edf1f6; }
 .bulk-meter-row b { color: #334a67; font-size: 11px; }
+.bulk-meter-location, .bulk-meter-room { min-width: 0; }
+.bulk-meter-location b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meter-filter-note { margin: 0 0 8px; color: #5b6f88; font-size: 10px; line-height: 1.45; }
 .meter-cell .field { min-height: 33px; }
+.meter-history-building { display: block; margin-top: 2px; color: #687991; font-size: 10px; }
 .sr-only { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; clip-path: inset(50%) !important; }
 .meter-history { margin-top: 14px; }
 .invoice-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
@@ -278,7 +282,7 @@
 .invoice-summary b { color: #30445f; font-size: 16px; font-variant-numeric: tabular-nums; }
 .invoice-summary b.text-green { color: #17754d; }
 .invoice-summary b.text-orange { color: #b95d1a; }
-.invoice-create__form { display: grid; grid-template-columns: minmax(150px, 210px) minmax(180px, 1fr) auto auto; align-items: end; gap: 10px; }
+.invoice-create__form { display: grid; grid-template-columns: minmax(135px, 185px) minmax(140px, .9fr) minmax(175px, 1.3fr) auto auto; align-items: end; gap: 10px; }
 .invoice-toolbar { align-items: flex-end; margin-top: 14px; }
 .payment-action { min-width: 150px; display: flex; align-items: center; gap: 5px; }
 .payment-action .field { min-width: 90px; min-height: 31px; }
