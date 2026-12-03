@@ -16,11 +16,20 @@ const hoSoOGhepSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Vui lòng nhập tiêu đề tìm ở ghép'],
       trim: true,
+      minlength: [5, 'Tiêu đề cần ít nhất 5 ký tự'],
+      maxlength: [150, 'Tiêu đề tối đa 150 ký tự'],
     },
     khuVucMongMuon: {
       type: String,
       required: [true, 'Vui lòng nhập khu vực mong muốn'],
       trim: true,
+      minlength: [2, 'Khu vực cần ít nhất 2 ký tự'],
+      maxlength: [200, 'Khu vực tối đa 200 ký tự'],
+    },
+    loaiPhong: {
+      type: String,
+      enum: ['', 'CHUNG_CU', 'CHUNG_CU_MINI', 'GAC_XEP', 'STUDIO'],
+      default: '',
     },
     giaMongMuon: {
       type: Number,
@@ -38,14 +47,22 @@ const hoSoOGhepSchema = new mongoose.Schema(
     moTaBanThan: {
       type: String,
       default: '',
+      maxlength: 2000,
     },
     thoiQuenSinhHoat: {
       type: String,
       default: '',
+      maxlength: 1000,
+    },
+    soDienThoaiLienHe: {
+      type: String,
+      trim: true,
+      default: '',
+      maxlength: 30,
     },
     toaDo: {
-      lat: { type: Number, default: 21.0285 },
-      lng: { type: Number, default: 105.8542 },
+      lat: { type: Number, min: -90, max: 90, default: null },
+      lng: { type: Number, min: -180, max: 180, default: null },
     },
     trangThai: {
       type: String,

@@ -1,45 +1,90 @@
-import { Routes, Route } from 'react-router-dom';
-import KhachThueLayout from '../components/KhachThueLayout.jsx';
-import KhachThueHome from '../pages/khach_thue/KhachThueHome.jsx';
-import TimPhong from '../pages/tim_phong/TimPhong.jsx';
-import SuaChua from '../pages/sua_chua/SuaChua.jsx';
-import OGhep from '../pages/o_ghep/OGhep.jsx';
-import TaiKhoan from '../pages/tai_khoan/TaiKhoan.jsx';
-import { BaoVeRoute } from './BaoVeRoute.jsx';
+import { Component, lazy, Suspense } from "react";
+import { Link, Routes, Route } from "react-router-dom";
+import TimPhong from "../pages/tim_phong/TimPhong.jsx";
+import OGhep from "../pages/o_ghep/OGhep.jsx";
+import KhachThueHome from "../pages/khach_thue/KhachThueHome.jsx";
+import PublicNavbar from "../components/PublicNavbar.jsx";
+import { BaoVeRoute } from "./BaoVeRoute.jsx";
+import { EmptyState } from "../components/WorkspaceUI.jsx";
 
-function ModuleChoTichHop({ tenModule, thanhVien }) {
-  return (
-    <section className="page-state page-state--empty">
-      <div className="page-state__mark">{tenModule.slice(0, 1)}</div>
-      <h1>{tenModule}</h1>
-      <p>Trang này thuộc module của thành viên {thanhVien}; phần giao diện đang chờ tích hợp.</p>
-    </section>
-  );
+const SuaChua = lazy(() => import("../pages/sua_chua/SuaChua.jsx"));
+const TaiKhoan = lazy(() => import("../pages/tai_khoan/TaiKhoan.jsx"));
+const ThongBao = lazy(() => import("../pages/thong_bao/ThongBao.jsx"));
+const BangTinNguoiThue = lazy(() => import("../pages/khach_thue/BangTinNguoiThue.jsx"));
+
+class KhachThueErrorBoundary extends Component {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error) {
+    console.error('Lỗi khi hiển thị cổng người thuê:', error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <section className="page-state" role="alert">
+          <h1>Không thể hiển thị cổng người thuê</h1>
+          <p>Dữ liệu trang chưa đúng định dạng. Hãy tải lại; nếu lỗi còn tiếp diễn, gửi ảnh Console để kiểm tra.</p>
+          <button className="button button--primary" onClick={() => window.location.reload()}>Tải lại trang</button>
+        </section>
+      );
+    }
+    return this.props.children;
+  }
 }
 
 export default function KhachThueRoutes() {
   return (
-    <BaoVeRoute vaiTroChoPhep={['KHACH_THUE']}>
-      <Routes>
-        <Route element={<KhachThueLayout />}>
-          {/* Trang tổng quan khách thuê (TV3) */}
-          <Route index element={<KhachThueHome />} />
+    <Suspense fallback={<section className="page-state" role="status">Đang tải trang…</section>}>
+    <KhachThueErrorBoundary>
+    <Routes>
+      <Route index element={<BaoVeRoute vaiTroChoPhep={["KHACH_THUE"]}><KhachThueHome /></BaoVeRoute>} />
+      <Route path="hoa-don" element={<BaoVeRoute vaiTroChoPhep={["KHACH_THUE"]}><KhachThueHome tab="invoices" /></BaoVeRoute>} />
+      <Route path="hoa-don/:id" element={<BaoVeRoute vaiTroChoPhep={["KHACH_THUE"]}><KhachThueHome tab="invoices" /></BaoVeRoute>} />
+      <Route path="thong-bao" element={<BaoVeRoute vaiTroChoPhep={["KHACH_THUE"]}><><PublicNavbar active="workspace" /><ThongBao /></></BaoVeRoute>} />
+      <Route path="bang-tin" element={<BaoVeRoute vaiTroChoPhep={["KHACH_THUE"]}><BangTinNguoiThue /></BaoVeRoute>} />
 
-          {/* Các route của Thành viên 3 */}
-          <Route path="tim-phong" element={<TimPhong />} />
-          <Route path="o-ghep" element={<OGhep />} />
-          <Route path="sua-chua" element={<SuaChua />} />
-          <Route path="tai-khoan" element={<TaiKhoan />} />
-
-          {/* Thêm khi làm từng trang, đường dẫn bỏ phần /khach-thue */}
-          <Route path="hop-dong" element={<ModuleChoTichHop tenModule="Hợp đồng của tôi" thanhVien={2} />} />
-          <Route path="hoa-don" element={<ModuleChoTichHop tenModule="Hóa đơn của tôi" thanhVien={1} />} />
-          <Route path="lich-xem" element={<ModuleChoTichHop tenModule="Lịch xem phòng" thanhVien={1} />} />
-          <Route path="bang-tin" element={<ModuleChoTichHop tenModule="Bảng tin & sự kiện" thanhVien={1} />} />
-          <Route path="danh-gia-phong" element={<ModuleChoTichHop tenModule="Đánh giá phòng" thanhVien={1} />} />
-          <Route path="thong-bao" element={<ModuleChoTichHop tenModule="Thông báo" thanhVien={1} />} />
-        </Route>
-      </Routes>
-    </BaoVeRoute>
+      {/* Các route của Thành viên 3 */}
+      <Route
+        path="tim-phong"
+        element={<TimPhong />}
+      />
+      <Route
+        path="o-ghep"
+        element={<OGhep />}
+      />
+      <Route
+        path="sua-chua"
+        element={
+          <BaoVeRoute vaiTroChoPhep={["KHACH_THUE"]}>
+            <SuaChua />
+          </BaoVeRoute>
+        }
+      />
+      <Route
+        path="tai-khoan"
+        element={
+          <BaoVeRoute vaiTroChoPhep={["KHACH_THUE"]}>
+            <TaiKhoan />
+          </BaoVeRoute>
+        }
+      />
+      <Route
+        path="*"
+        element={
+          <EmptyState
+            title="Không tìm thấy trang"
+            detail="Đường dẫn này không tồn tại trong khu vực người thuê."
+            action={<Link className="button button--primary" to="/khach-thue">Về cổng người thuê</Link>}
+          />
+        }
+      />
+    </Routes>
+    </KhachThueErrorBoundary>
+    </Suspense>
   );
 }

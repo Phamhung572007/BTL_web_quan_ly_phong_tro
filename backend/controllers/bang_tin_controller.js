@@ -1,8 +1,10 @@
 const mongoose = require('mongoose');
 const BaiViet = require('../models/bai_viet');
+const NguoiThue = require('../models/nguoi_thue');
 const { guiThanhCong, taoMetaPhanTrang } = require('../utils/phan_hoi_api');
 const { layPhanTrang } = require('../utils/phan_trang');
 const { layNguoiDungId, laChuTro, taoLoiHttp } = require('../middleware/yeu_cau_quyen_chu_tro');
+const { guiThongBao } = require('../services/tao_thong_bao');
 
 const TRUONG_DUOC_SUA = [
   'loaiBaiViet', 'tieuDe', 'slug', 'tomTat', 'noiDung', 'anhDaiDien', 'hinhAnh', 'tags',
@@ -11,6 +13,23 @@ const TRUONG_DUOC_SUA = [
 
 function laQuanTri(req) {
   return String(req.user?.vaiTro || req.user?.role || '').toUpperCase() === 'QUAN_TRI';
+}
+
+async function thongBaoBaiVietMoi(item) {
+  const hoSoNguoiThue = await NguoiThue.find({
+    chuTroId: item.tacGiaId,
+    nguoiDungId: { $ne: null },
+  }).select('nguoiDungId').lean();
+  await guiThongBao({
+    nguoiNhanIds: hoSoNguoiThue.map((hoSo) => hoSo.nguoiDungId),
+    nguoiGuiId: item.tacGiaId,
+    loaiThongBao: 'TIN_DANG',
+    tieuDe: item.loaiBaiViet === 'SU_KIEN' ? 'Có sự kiện mới' : 'Có tin mới trên bảng tin',
+    noiDung: item.tieuDe,
+    duongDan: '/khach-thue/bang-tin',
+    doiTuongModel: 'BaiViet',
+    doiTuongId: item._id,
+  });
 }
 
 async function layCuaToi(req, res) {
@@ -39,6 +58,23 @@ async function layDanhSach(req, res) {
   return guiThanhCong(res, { message: 'Đã tải bảng tin.', data: items, meta: taoMetaPhanTrang({ page, limit, total }) });
 }
 
+async function layDanhSachNguoiThue(req, res) {
+  if (req.user?.vaiTro !== 'KHACH_THUE') throw taoLoiHttp(403, 'Chỉ tài khoản người thuê mới xem được bảng tin này.');
+  const { page, limit, skip } = layPhanTrang(req.query);
+  const hoSoNguoiThue = await NguoiThue.find({ nguoiDungId: layNguoiDungId(req) }).select('chuTroId').lean();
+  const tacGiaIds = [...new Set(hoSoNguoiThue.map((hoSo) => String(hoSo.chuTroId)).filter(Boolean))];
+  const filter = { trangThai: 'DA_DANG', tacGiaId: { $in: tacGiaIds } };
+  const [items, total] = await Promise.all([
+    BaiViet.find(filter).sort({ ghimLenDau: -1, ngayDang: -1 }).skip(skip).limit(limit).lean(),
+    BaiViet.countDocuments(filter),
+  ]);
+  return guiThanhCong(res, {
+    message: 'Đã tải bảng tin của chủ trọ.',
+    data: items,
+    meta: taoMetaPhanTrang({ page, limit, total }),
+  });
+}
+
 async function layChiTiet(req, res) {
   const filter = mongoose.Types.ObjectId.isValid(req.params.maBaiViet)
     ? { _id: req.params.maBaiViet }
@@ -61,6 +97,7 @@ async function taoMoi(req, res) {
     .map((key) => [key, req.body[key]]));
   if (duLieu.trangThai === 'DA_DANG') duLieu.ngayDang = new Date();
   const item = await BaiViet.create({ ...duLieu, tacGiaId: layNguoiDungId(req) });
+  if (item.trangThai === 'DA_DANG') await thongBaoBaiVietMoi(item);
   return guiThanhCong(res, { statusCode: 201, message: 'Đã tạo bài viết.', data: item });
 }
 
@@ -70,9 +107,11 @@ async function capNhat(req, res) {
   if (!laQuanTri(req) && String(item.tacGiaId) !== String(layNguoiDungId(req))) {
     throw taoLoiHttp(403, 'Bạn chỉ có thể sửa bài viết của mình.');
   }
+  const daDuocDang = item.trangThai === 'DA_DANG';
   for (const key of TRUONG_DUOC_SUA) if (req.body[key] !== undefined) item[key] = req.body[key];
   if (item.trangThai === 'DA_DANG' && !item.ngayDang) item.ngayDang = new Date();
   await item.save();
+  if (!daDuocDang && item.trangThai === 'DA_DANG') await thongBaoBaiVietMoi(item);
   return guiThanhCong(res, { message: 'Đã cập nhật bài viết.', data: item });
 }
 
@@ -86,4 +125,4 @@ async function xoa(req, res) {
   return guiThanhCong(res, { message: 'Đã xóa bài viết.', data: { _id: item._id } });
 }
 
-module.exports = { layCuaToi, layDanhSach, layChiTiet, taoMoi, capNhat, xoa };
+module.exports = { layCuaToi, layDanhSach, layDanhSachNguoiThue, layChiTiet, taoMoi, capNhat, xoa };

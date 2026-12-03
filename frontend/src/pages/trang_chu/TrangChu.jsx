@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext.jsx';
+import { Link, useNavigate } from 'react-router-dom';
+import PublicNavbar from '../../components/PublicNavbar.jsx';
 import api from '../../services/api.js';
 import { layUrlAnh } from '../../services/upload_service.js';
 import { formatMoney, idOf } from '../../utils/format.js';
+import { chuanHoaTinDang } from '../../utils/chuanHoaTinDang.js';
+import { chuanHoaHoSoOGhep } from '../../services/o_ghep_service.js';
 
 // Tận dụng lại 2 file SVG có sẵn từ DangNhap
 import logoNgoiNha from '../../assets/icons/logo-ngoi-nha.svg';
@@ -11,7 +13,6 @@ import iconEmail from '../../assets/icons/icon-email.svg';
 
 // Các icon bổ sung cho TrangChu
 import iconKinhLup from '../../assets/icons/icon-kinh-lup.svg';
-import iconDangNhap from '../../assets/icons/icon-dang-nhap.svg';
 import iconBanOGhep from '../../assets/icons/icon-ban-o-ghep.svg';
 import iconLich from '../../assets/icons/icon-lich.svg';
 import iconHoaDon from '../../assets/icons/icon-hoa-don.svg';
@@ -23,7 +24,6 @@ import iconLocationPin from '../../assets/icons/icon-location-pin.svg';
 import './TrangChu.css';
 
 export default function TrangChu() {
-  const { user } = useAuth();
   const navigate = useNavigate();
 
   const [tuKhoa, setTuKhoa] = useState('');
@@ -34,7 +34,6 @@ export default function TrangChu() {
   const [dangTai, setDangTai] = useState(true);
 
   useEffect(() => {
-    if (user) return;
     let huy = false;
 
     async function taiDuLieuTrangChu() {
@@ -48,11 +47,11 @@ export default function TrangChu() {
         if (!huy) {
           if (tinRes.status === 'fulfilled') {
             const rawTin = tinRes.value.data?.items || tinRes.value.data || [];
-            setDsTinNoiBat(Array.isArray(rawTin) ? rawTin.slice(0, 6) : []);
+            setDsTinNoiBat(Array.isArray(rawTin) ? rawTin.slice(0, 6).map(chuanHoaTinDang) : []);
           }
           if (oGhepRes.status === 'fulfilled') {
             const rawOGhep = oGhepRes.value.data?.items || oGhepRes.value.data || [];
-            setDsOGhepNoiBat(Array.isArray(rawOGhep) ? rawOGhep.slice(0, 3) : []);
+            setDsOGhepNoiBat(Array.isArray(rawOGhep) ? rawOGhep.slice(0, 3).map(chuanHoaHoSoOGhep) : []);
           }
         }
       } finally {
@@ -64,20 +63,11 @@ export default function TrangChu() {
     return () => {
       huy = true;
     };
-  }, [user]);
+  }, []);
 
-  // Nếu đã đăng nhập thì chuyển thẳng vào không gian làm việc
-  if (user) {
-    const dich =
-      user.vaiTro === 'CHU_TRO' || user.vaiTro === 'ADMIN'
-        ? '/thong-ke'
-        : '/khach-thue/tim-phong';
-    return <Navigate to={dich} replace />;
-  }
-
-  // Chưa đăng nhập: bấm vào bất kỳ nút nào đều đưa sang /dang-nhap kèm đường dẫn đích
+  // Trang công khai có thể được xem cả trước và sau khi đăng nhập.
   function dieuHuongCoBaoVe(duongDanDich) {
-    navigate('/dang-nhap', { state: { from: duongDanDich } });
+    navigate(duongDanDich);
   }
 
   function xuLyTimKiem(e) {
@@ -92,55 +82,7 @@ export default function TrangChu() {
 
   return (
     <div className="tc-page">
-      {/* 1. Thanh điều hướng trên cùng */}
-      <header className="tc-navbar">
-        <div className="tc-container tc-navbar-inner">
-          <Link to="/trang-chu" className="tc-brand">
-            <span className="tc-brand-mark">
-              <img src={logoNgoiNha} alt="Logo StaySync" width="22" height="22" />
-            </span>
-            <span className="tc-brand-text">StaySync</span>
-          </Link>
-
-          <nav className="tc-nav-links" aria-label="Điều hướng chính">
-            <Link to="/trang-chu" className="tc-nav-link is-active">
-              Trang chủ
-            </Link>
-            <button
-              type="button"
-              className="tc-nav-link"
-              onClick={() => dieuHuongCoBaoVe('/khach-thue/tim-phong')}
-            >
-              Tìm phòng trọ
-            </button>
-            <button
-              type="button"
-              className="tc-nav-link"
-              onClick={() => dieuHuongCoBaoVe('/khach-thue/o-ghep')}
-            >
-              Tìm bạn ở ghép
-            </button>
-          </nav>
-
-          <div className="tc-nav-actions">
-            <Link
-              to="/dang-nhap"
-              state={{ from: '/khach-thue/tim-phong' }}
-              className="tc-btn-login"
-            >
-              <img src={iconDangNhap} alt="" width="16" height="16" />
-              <span>Đăng nhập</span>
-            </Link>
-            <Link
-              to="/dang-nhap"
-              state={{ from: '/khach-thue/tim-phong' }}
-              className="tc-btn-register"
-            >
-              Đăng ký ngay
-            </Link>
-          </div>
-        </div>
-      </header>
+      <PublicNavbar active="home" />
 
       {/* 2. Hero & Khung tìm kiếm */}
       <section className="tc-hero">
@@ -300,7 +242,7 @@ export default function TrangChu() {
 
           {dsOGhepNoiBat.length === 0 ? (
             <p className="tc-empty-line">
-              Đăng nhập ngay để đăng hồ sơ tìm bạn ở ghép hoặc xem danh sách người đang tìm phòng ghép.
+              Chưa có hồ sơ tìm bạn ở ghép công khai. Đăng nhập để đăng hồ sơ của bạn.
             </p>
           ) : (
             <div className="tc-roommate-grid">

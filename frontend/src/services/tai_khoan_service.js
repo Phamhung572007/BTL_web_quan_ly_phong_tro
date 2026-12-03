@@ -1,6 +1,8 @@
 import api from './api';
 
-export const dangKyApi = (duLieu) => api.post('/dang-ky', duLieu);
+export const guiMaDangKyApi = (duLieu) => api.post('/dang-ky/gui-ma', duLieu);
+
+export const xacMinhDangKyApi = (duLieu) => api.post('/dang-ky/xac-minh', duLieu);
 
 export const dangNhapApi = (duLieu) => api.post('/dang-nhap', duLieu);
 

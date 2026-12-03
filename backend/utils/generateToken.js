@@ -1,9 +1,10 @@
 const jwt = require('jsonwebtoken');
+const { layJwtSecret } = require('./jwt_secret');
 
 const generateToken = (id, vaiTro) => {
   return jwt.sign(
     { id, vaiTro },
-    process.env.JWT_SECRET || 'secret_key_quan_ly_nha_tro_2026',
+    layJwtSecret(),
     { expiresIn: '7d' }
   );
 };

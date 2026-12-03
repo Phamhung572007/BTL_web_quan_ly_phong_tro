@@ -1,10 +1,17 @@
 const ChiSoDienNuoc = require('../models/chi_so_dien_nuoc');
 const DichVu = require('../models/dich_vu');
+const HopDong = require('../models/hop_dong');
+const NguoiThue = require('../models/nguoi_thue');
 const { taoLoiHttp } = require('../middleware/yeu_cau_quyen_chu_tro');
 
 async function demNguoiDangO(phongTroId) {
-  const collection = ChiSoDienNuoc.db.collection('nguoithues');
-  const soNguoi = await collection.countDocuments({ phongTroId, trangThai: 'DANG_O' });
+  const hopDong = await HopDong.findOne({ phongTroId, trangThai: 'HIEU_LUC' })
+    .select('nguoiThueId danhSachNguoiO').lean();
+  const nguoiThueIds = new Set([
+    hopDong?.nguoiThueId,
+    ...(hopDong?.danhSachNguoiO || []),
+  ].filter(Boolean).map(String));
+  const soNguoi = nguoiThueIds.size || await NguoiThue.countDocuments({ phongId: phongTroId });
   return Math.max(1, soNguoi);
 }
 

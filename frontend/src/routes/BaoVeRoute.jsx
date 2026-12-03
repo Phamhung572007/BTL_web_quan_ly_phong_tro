@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext.jsx';
+import { useAuth } from '../contexts/useAuth.js';
 
 export function BaoVeRoute({ children, vaiTroChoPhep = [] }) {
   const { user, authStatus } = useAuth();

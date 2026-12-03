@@ -8,6 +8,13 @@ const nguoiThueSchema = new mongoose.Schema(
       ref: 'NguoiDung',
       default: null,
     },
+    email: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      default: '',
+      index: true,
+    },
     // Chủ trọ đang quản lý hồ sơ khách này
     chuTroId: {
       type: mongoose.Schema.Types.ObjectId,
@@ -46,6 +53,11 @@ const nguoiThueSchema = new mongoose.Schema(
     queQuan: {
       type: String,
       default: '',
+    },
+    ngheNghiep: {
+      type: String,
+      default: '',
+      trim: true,
     },
     anhCccdMatTruoc: {
       type: String,

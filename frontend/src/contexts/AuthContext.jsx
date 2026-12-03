@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import api from '../services/api.js'
+import AuthContext from './authContext.js'
 
-const AuthContext = createContext(null)
 const tokenKeys = ['accessToken', 'token', 'access_token']
 
 function readAccessToken() {
@@ -75,7 +75,9 @@ export function AuthProvider({ children }) {
   }, [])
 
   useEffect(() => {
-    if (readAccessToken()) void refreshUser()
+    const refreshTimer = window.setTimeout(() => {
+      if (readAccessToken()) void refreshUser()
+    }, 0)
 
     const syncOtherTab = (event) => {
       if (event.key && !tokenKeys.includes(event.key)) return
@@ -84,7 +86,10 @@ export function AuthProvider({ children }) {
     }
 
     window.addEventListener('storage', syncOtherTab)
-    return () => window.removeEventListener('storage', syncOtherTab)
+    return () => {
+      window.clearTimeout(refreshTimer)
+      window.removeEventListener('storage', syncOtherTab)
+    }
   }, [clearSession, refreshUser])
 
   const value = useMemo(() => ({
@@ -96,10 +101,4 @@ export function AuthProvider({ children }) {
   }), [user, authStatus, refreshUser, setSession, clearSession])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext)
-  if (!context) throw new Error('useAuth phải được dùng bên trong AuthProvider.')
-  return context
 }

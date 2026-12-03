@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   CheckCircle2,
   ImagePlus,
   Plus,
@@ -10,7 +11,8 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../contexts/useAuth.js';
 import {
   layDanhSachSuaChuaApi,
   taoYeuCauSuaChuaApi,
@@ -25,6 +27,7 @@ import {
   SavingLabel,
   Status,
 } from '../../components/WorkspaceUI.jsx';
+import PublicNavbar from '../../components/PublicNavbar.jsx';
 import { errorMessage, formatDate, formatMoney, idOf } from '../../utils/format.js';
 import './SuaChua.css';
 
@@ -46,15 +49,23 @@ const FORM_TAO_MAC_DINH = {
   tieuDe: '',
   moTa: '',
   mucDoUuTien: 'TRUNG_BINH',
-  maPhong: '',
   hinhAnh: [],
 };
 
 export default function SuaChua() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const fileInputRef = useRef(null);
 
   const laChuTro = user?.vaiTro === 'CHU_TRO' || user?.vaiTro === 'ADMIN' || user?.vaiTro === 'QUAN_TRI';
+
+  function quayLai() {
+    if (Number.isInteger(window.history.state?.idx) && window.history.state.idx > 0) {
+      navigate(-1);
+      return;
+    }
+    navigate('/khach-thue', { replace: true });
+  }
 
   // Dữ liệu danh sách yêu cầu
   const [danhSach, setDanhSach] = useState([]);
@@ -75,7 +86,7 @@ export default function SuaChua() {
   const [formXuLy, setFormXuLy] = useState({
     trangThai: 'DANG_XU_LY',
     phanHoiChuTro: '',
-    chiPhiPhatSinh: 0,
+    chiPhiSuaChua: 0,
   });
   const [dangLuuXuLy, setDangLuuXuLy] = useState(false);
 
@@ -99,7 +110,8 @@ export default function SuaChua() {
   }
 
   useEffect(() => {
-    taiDanhSach();
+    const timerId = window.setTimeout(() => { void taiDanhSach(); }, 0);
+    return () => window.clearTimeout(timerId);
   }, []);
 
   // Thống kê nhanh theo trạng thái
@@ -127,6 +139,8 @@ export default function SuaChua() {
       const chuoiTim = [
         item.tieuDe,
         item.moTa,
+        item.phong?.dayTroId?.tenDayTro,
+        item.phong?.dayTro?.tenDayTro,
         item.phong?.tenPhong,
         item.phong?.soPhong,
         item.nguoiGui?.hoTen,
@@ -187,7 +201,6 @@ export default function SuaChua() {
         moTa: formTao.moTa.trim(),
         mucDoUuTien: formTao.mucDoUuTien,
         hinhAnh: formTao.hinhAnh,
-        ...(formTao.maPhong.trim() ? { maPhong: formTao.maPhong.trim() } : {}),
       };
       await taoYeuCauSuaChuaApi(payload);
       setThanhCong('Đã gửi yêu cầu sửa chữa tới chủ trọ.');
@@ -207,7 +220,7 @@ export default function SuaChua() {
     setFormXuLy({
       trangThai: item.trangThai === 'CHO_XU_LY' ? 'DANG_XU_LY' : item.trangThai || 'DANG_XU_LY',
       phanHoiChuTro: item.phanHoiChuTro || '',
-      chiPhiPhatSinh: item.chiPhiPhatSinh || 0,
+      chiPhiSuaChua: item.chiPhiSuaChua ?? item.chiPhiPhatSinh ?? 0,
     });
     setLoi('');
     setThanhCong('');
@@ -225,7 +238,7 @@ export default function SuaChua() {
       await capNhatTrangThaiSuaChuaApi(idOf(dangXuLyItem), {
         trangThai: formXuLy.trangThai,
         phanHoiChuTro: formXuLy.phanHoiChuTro.trim(),
-        chiPhiPhatSinh: Number(formXuLy.chiPhiPhatSinh) || 0,
+        chiPhiSuaChua: Number(formXuLy.chiPhiSuaChua) || 0,
       });
       setThanhCong('Đã cập nhật trạng thái xử lý yêu cầu sửa chữa.');
       setDangXuLyItem(null);
@@ -238,7 +251,15 @@ export default function SuaChua() {
   }
 
   return (
-    <section className="page">
+    <>
+      {!laChuTro && <PublicNavbar active="workspace" />}
+      <section className={`page${laChuTro ? '' : ' tenant-subpage'}`}>
+        {!laChuTro && (
+          <button type="button" className="tenant-subpage__back" onClick={quayLai}>
+            <ArrowLeft size={15} aria-hidden="true" />
+            <span>Quay lại</span>
+          </button>
+        )}
       <PageHeader
         title={laChuTro ? 'Quản lý yêu cầu sửa chữa' : 'Yêu cầu sửa chữa & bảo trì'}
         description={
@@ -419,6 +440,9 @@ export default function SuaChua() {
               <h2>Xử lý sự cố: {dangXuLyItem.tieuDe}</h2>
               <p>
                 Phòng: {dangXuLyItem.phong?.tenPhong || dangXuLyItem.phong?.soPhong || 'Chưa gắn phòng'}{' '}
+                {(dangXuLyItem.phong?.dayTroId?.tenDayTro || dangXuLyItem.phong?.dayTro?.tenDayTro)
+                  ? `· Dãy ${dangXuLyItem.phong.dayTroId?.tenDayTro || dangXuLyItem.phong.dayTro?.tenDayTro} `
+                  : ''}
                 · Người gửi: {dangXuLyItem.nguoiGui?.hoTen || 'Khách thuê'}
               </p>
             </div>
@@ -455,8 +479,8 @@ export default function SuaChua() {
                   type="number"
                   min={0}
                   step={1000}
-                  value={formXuLy.chiPhiPhatSinh}
-                  onChange={(e) => setFormXuLy((p) => ({ ...p, chiPhiPhatSinh: e.target.value }))}
+                  value={formXuLy.chiPhiSuaChua}
+                  onChange={(e) => setFormXuLy((p) => ({ ...p, chiPhiSuaChua: e.target.value }))}
                 />
               </label>
 
@@ -551,7 +575,8 @@ export default function SuaChua() {
             <div className="sc-list">
               {danhSachLoc.map((item) => {
                 const danhSachAnh = Array.isArray(item.hinhAnh) ? item.hinhAnh : [];
-                const tenPhong = item.phong?.tenPhong || item.phong?.soPhong;
+                const tenPhong = item.phong?.tenPhong || (item.phong?.soPhong ? `Phòng ${item.phong.soPhong}` : '');
+                const tenDayTro = item.phong?.dayTroId?.tenDayTro || item.phong?.dayTro?.tenDayTro;
 
                 return (
                   <article className="sc-row" key={idOf(item)}>
@@ -563,7 +588,7 @@ export default function SuaChua() {
                       <div className="sc-row-main">
                         <div className="sc-row-header">
                           <h3 className="sc-row-title">{item.tieuDe}</h3>
-                          {tenPhong && <span className="sc-room-tag">{tenPhong}</span>}
+                          {(tenPhong || tenDayTro) && <span className="sc-room-tag">{[tenDayTro, tenPhong].filter(Boolean).join(' · ')}</span>}
                           {item.mucDoUuTien && (
                             <span className={`sc-priority-tag sc-priority-tag--${item.mucDoUuTien}`}>
                               {MUC_DO_LABELS[item.mucDoUuTien] || item.mucDoUuTien}
@@ -616,9 +641,9 @@ export default function SuaChua() {
                         label={TRANG_THAI_LABELS[item.trangThai] || item.trangThai}
                       />
 
-                      {Number(item.chiPhiPhatSinh) > 0 && (
+                      {Number(item.chiPhiSuaChua ?? item.chiPhiPhatSinh) > 0 && (
                         <span className="sc-cost">
-                          Chi phí: {formatMoney(item.chiPhiPhatSinh)}
+                          Chi phí: {formatMoney(item.chiPhiSuaChua ?? item.chiPhiPhatSinh)}
                         </span>
                       )}
 
@@ -639,6 +664,7 @@ export default function SuaChua() {
           )}
         </div>
       </section>
-    </section>
+      </section>
+    </>
   );
 }

@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 const ChiSoDienNuoc = require('../models/chi_so_dien_nuoc');
-const { guiThanhCong, taoMetaPhanTrang } = require('../utils/phan_hoi_api');
+const { guiThanhCong, guiThatBai, taoMetaPhanTrang } = require('../utils/phan_hoi_api');
 const { layPhanTrang } = require('../utils/phan_trang');
 const { layNguoiDungId, taoLoiHttp } = require('../middleware/yeu_cau_quyen_chu_tro');
 const { layPhong } = require('../utils/du_lieu_phong');
@@ -86,16 +86,74 @@ async function nhapHangLoat(req, res) {
     throw taoLoiHttp(400, 'Danh sách nhập hàng loạt phải có từ 1 đến 100 phòng.');
   }
   const { thang, nam } = layKy({ body: req.body, query: {} });
-  const phongIds = items.map((item) => item.phongTroId);
-  if (new Set(phongIds.map(String)).size !== phongIds.length) {
-    throw taoLoiHttp(400, 'Danh sách không được có phòng trùng lặp.');
+  const validationErrors = [];
+  const soLanTheoPhong = new Map();
+  items.forEach((item, index) => {
+    const phongTroId = typeof item?.phongTroId === 'string' ? item.phongTroId : '';
+    if (!mongoose.Types.ObjectId.isValid(phongTroId)) {
+      validationErrors.push({ phongTroId, row: index + 1, message: 'Mã phòng không hợp lệ.' });
+      return;
+    }
+    soLanTheoPhong.set(phongTroId, [...(soLanTheoPhong.get(phongTroId) || []), index + 1]);
+  });
+  for (const [phongTroId, rows] of soLanTheoPhong) {
+    if (rows.length > 1) {
+      for (const row of rows) validationErrors.push({ phongTroId, row, message: 'Phòng bị lặp trong danh sách nhập.' });
+    }
   }
+  if (validationErrors.length) {
+    return guiThatBai(res, {
+      statusCode: 422,
+      message: 'Một số dòng chưa hợp lệ. Chưa có dòng nào được lưu.',
+      data: { errors: validationErrors },
+    });
+  }
+  const phongIds = items.map((item) => item.phongTroId);
   const daCo = await ChiSoDienNuoc.find({ chuTroId: layNguoiDungId(req), phongTroId: { $in: phongIds }, thang, nam }).select('phongTroId').lean();
-  if (daCo.length) throw taoLoiHttp(409, 'Một hoặc nhiều phòng đã được ghi chỉ số trong kỳ này.');
-  const records = await Promise.all(items.map((duLieu) => taoBanGhi({
-    req, duLieu: { ...duLieu, thang, nam },
-  })));
-  for (const record of records) await record.save();
+  if (daCo.length) {
+    return guiThatBai(res, {
+      statusCode: 409,
+      message: 'Một hoặc nhiều phòng đã được ghi chỉ số trong kỳ này.',
+      data: { errors: daCo.map((item) => ({ phongTroId: String(item.phongTroId), message: 'Phòng đã được ghi trong kỳ này.' })) },
+    });
+  }
+  const prepared = await Promise.all(items.map(async (duLieu, index) => {
+    try {
+      const record = await taoBanGhi({ req, duLieu: { ...duLieu, thang, nam } });
+      return { phongTroId: String(duLieu.phongTroId), row: index + 1, record };
+    } catch (error) {
+      return { phongTroId: String(duLieu?.phongTroId || ''), row: index + 1, error: error.message };
+    }
+  }));
+  const rowErrors = prepared.filter((item) => item.error).map(({ phongTroId, row, error }) => ({ phongTroId, row, message: error }));
+  if (rowErrors.length) {
+    return guiThatBai(res, {
+      statusCode: 422,
+      message: 'Một số dòng chỉ số chưa hợp lệ. Chưa có dòng nào được lưu.',
+      data: { errors: rowErrors },
+    });
+  }
+  const records = prepared.map((item) => item.record);
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      for (const record of records) await record.save({ session });
+    });
+  } catch (error) {
+    if (error?.code === 11000) {
+      return guiThatBai(res, {
+        statusCode: 409,
+        message: 'Có phòng vừa được ghi chỉ số trong lúc bạn nhập. Tải lại dữ liệu rồi thử lại.',
+        data: { errors: records.map((record) => ({
+          phongTroId: String(record.phongTroId),
+          message: 'Dữ liệu kỳ này vừa được tạo đồng thời; hãy tải lại trước khi nhập lại.',
+        })) },
+      });
+    }
+    throw error;
+  } finally {
+    await session.endSession();
+  }
   return guiThanhCong(res, {
     statusCode: 201,
     message: `Đã ghi chỉ số cho ${records.length} phòng.`,
