@@ -42,7 +42,7 @@ export function statusLabel(value) {
     THANH_TOAN_MOT_PHAN: 'Thanh toán một phần', QUA_HAN: 'Quá hạn', HUY: 'Đã hủy',
     CHO_XAC_NHAN: 'Chờ xác nhận', DA_DUYET: 'Đã duyệt', DA_XAC_NHAN: 'Đã xác nhận',
     DE_XUAT_DOI_LICH: 'Đề xuất đổi lịch', DA_HOAN_TAT: 'Hoàn tất', TU_CHOI: 'Từ chối',
-    CHO_DUYET: 'Chờ duyệt', DA_DANG: 'Đang đăng', DA_AN: 'Đã ẩn', NHAP: 'Bản nháp',
+    CHO_DUYET: 'Chờ duyệt', DA_DANG: 'Đã đăng', DA_AN: 'Đã ẩn', NHAP: 'Bản nháp',
     DANG_THUE: 'Đang thuê', TRONG: 'Còn trống', BAO_TRI: 'Bảo trì',
   }
   return labels[String(value || '').toUpperCase()] || String(value || 'Chưa cập nhật').replaceAll('_', ' ').toLowerCase()
