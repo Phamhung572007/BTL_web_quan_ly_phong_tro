@@ -1,0 +1,52 @@
+.tenant-notifications .notification-summary > div b {
+  font-size: 13px;
+}
+
+.tenant-notifications .notification-summary > div span,
+.tenant-notifications .toggle-filter {
+  font-size: 12px;
+}
+
+.tenant-notifications .panel__heading h2 {
+  font-size: 14px;
+}
+
+.tenant-notifications .panel__heading p {
+  font-size: 11px;
+}
+
+.tenant-notifications .notification-row {
+  padding: 16px 18px;
+  gap: 14px;
+}
+
+.tenant-notifications .notification-type {
+  width: 38px;
+  height: 38px;
+}
+
+.tenant-notifications .notification-title h3 {
+  font-size: 14px;
+}
+
+.tenant-notifications .notification-main > p {
+  font-size: 13px;
+  color: #365170;
+}
+
+.tenant-notifications .cell-subtitle {
+  margin-top: 5px;
+  font-size: 11px;
+}
+
+@media (max-width: 760px) {
+  .tenant-notifications .notification-row {
+    padding: 13px 14px;
+    gap: 10px;
+  }
+
+  .tenant-notifications .notification-type {
+    width: 32px;
+    height: 32px;
+  }
+}
