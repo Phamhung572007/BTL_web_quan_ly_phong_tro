@@ -31,6 +31,39 @@ async function layDanhSachCuaToi(req, res) {
   return guiThanhCong(res, { message: 'Đã tải đánh giá cho phòng của bạn.', data: items.map((item) => ({ ...item, phong: phongMap.get(String(item.phongTroId)) || null })), meta: taoMetaPhanTrang({ page, limit, total }) });
 }
 
+async function layDanhSachCuaNguoiThue(req, res) {
+  const nguoiDungId = doiObjectId(layNguoiDungId(req));
+  const hoSo = await NguoiThue.find({ nguoiDungId }).select('_id').lean();
+  const hoSoIds = hoSo.map((item) => item._id);
+  if (!hoSoIds.length) {
+    return guiThanhCong(res, { message: 'Tài khoản chưa có hợp đồng để đánh giá.', data: [] });
+  }
+
+  const hopDongs = await HopDong.find({
+    $or: [{ nguoiThueId: { $in: hoSoIds } }, { danhSachNguoiO: { $in: hoSoIds } }],
+    trangThai: { $in: ['HIEU_LUC', 'DA_KET_THUC'] },
+  })
+    .select('phongTroId ngayBatDau ngayKetThuc trangThai maHopDongSo')
+    .populate({
+      path: 'phongTroId',
+      select: 'soPhong tenPhong dayTroId',
+      populate: { path: 'dayTroId', select: 'tenDayTro' },
+    })
+    .sort({ ngayBatDau: -1 })
+    .lean();
+
+  const hopDongIds = hopDongs.map((item) => item._id);
+  const danhGia = hopDongIds.length
+    ? await DanhGiaPhong.find({ hopDongId: { $in: hopDongIds }, nguoiDanhGiaId: nguoiDungId }).lean()
+    : [];
+  const danhGiaTheoHopDong = new Map(danhGia.map((item) => [String(item.hopDongId), item]));
+
+  return guiThanhCong(res, {
+    message: 'Đã tải các hợp đồng và đánh giá của người thuê.',
+    data: hopDongs.map((hopDong) => ({ hopDong, danhGia: danhGiaTheoHopDong.get(String(hopDong._id)) || null })),
+  });
+}
+
 async function layDanhSach(req, res) {
   const { page, limit, skip } = layPhanTrang(req.query);
   const filter = { trangThai: 'DA_DUYET' };
@@ -66,14 +99,20 @@ async function taoMoi(req, res) {
   }).select('_id').lean();
   if (!hoSoNguoiThue.length) throw taoLoiHttp(403, 'Chỉ người thuê có hồ sơ gắn với tài khoản mới được đánh giá.');
   const hoSoIds = hoSoNguoiThue.map((item) => item._id);
-  const hopDong = await HopDong.findOne({
+  const dieuKienHopDong = {
     phongTroId,
     $or: [
       { nguoiThueId: { $in: hoSoIds } },
       { danhSachNguoiO: { $in: hoSoIds } },
     ],
     trangThai: { $in: ['HIEU_LUC', 'DA_KET_THUC'] },
-  }).sort({ ngayBatDau: -1 });
+  };
+  if (req.body.hopDongId) {
+    const hopDongId = doiObjectId(req.body.hopDongId);
+    if (!hopDongId) throw taoLoiHttp(400, 'Mã hợp đồng không hợp lệ.');
+    dieuKienHopDong._id = hopDongId;
+  }
+  const hopDong = await HopDong.findOne(dieuKienHopDong).sort({ ngayBatDau: -1 });
   if (!hopDong) throw taoLoiHttp(403, 'Chỉ người thuê hiện tại hoặc đã từng thuê phòng này mới được đánh giá.');
   const idsTrongHopDong = new Set([String(hopDong.nguoiThueId), ...(hopDong.danhSachNguoiO || []).map(String)]);
   const nguoiThue = hoSoNguoiThue.find((item) => idsTrongHopDong.has(String(item._id)));
@@ -146,4 +185,4 @@ async function xoa(req, res) {
   return guiThanhCong(res, { message: 'Đã xóa đánh giá.', data: { _id: item._id } });
 }
 
-module.exports = { layDanhSachCuaToi, layDanhSach, layChiTiet, taoMoi, capNhat, xoa };
+module.exports = { layDanhSachCuaToi, layDanhSachCuaNguoiThue, layDanhSach, layChiTiet, taoMoi, capNhat, xoa };

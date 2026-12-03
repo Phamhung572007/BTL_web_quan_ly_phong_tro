@@ -72,7 +72,7 @@ async function taoMotHoaDon({ phong, chuTroId, body }) {
     loaiThongBao: 'HOA_DON_MOI',
     tieuDe: `Hóa đơn tháng ${thang}/${nam}`,
     noiDung: `Hóa đơn phòng ${phong.soPhong || phong.tenPhong || ''} có tổng tiền ${item.tongTien.toLocaleString('vi-VN')} ₫.`,
-    duongDan: `/hoa-don/${item._id}`,
+    duongDan: `/khach-thue/hoa-don/${item._id}`,
     doiTuongModel: 'HoaDon',
     doiTuongId: item._id,
   });
@@ -137,7 +137,7 @@ async function themThanhToan(req, res) {
     loaiThongBao: 'THANH_TOAN',
     tieuDe: 'Hóa đơn vừa được cập nhật thanh toán',
     noiDung: `Đã ghi nhận ${soTien.toLocaleString('vi-VN')} ₫ cho hóa đơn tháng ${item.thang}/${item.nam}.`,
-    duongDan: `/hoa-don/${item._id}`,
+    duongDan: `/khach-thue/hoa-don/${item._id}`,
     doiTuongModel: 'HoaDon',
     doiTuongId: item._id,
   });

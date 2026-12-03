@@ -73,7 +73,7 @@ function moTaTaiKhoan(user, authStatus) {
   return [role, status].filter(Boolean).join(' · ')
 }
 
-function Navigation({ onNavigate }) {
+function Navigation({ onNavigate, repairPending }) {
   return (
     <nav className="side-nav" aria-label="Điều hướng chủ trọ">
       {groups.map((group) => (
@@ -85,9 +85,13 @@ function Navigation({ onNavigate }) {
               to={to}
               onClick={onNavigate}
               className={({ isActive }) => `side-nav__link${isActive ? ' is-active' : ''}`}
+              aria-label={to === '/sua-chua' && repairPending > 0 ? `${label}, ${repairPending} chờ tiếp nhận` : undefined}
             >
               <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
               <span>{label}</span>
+              {to === '/sua-chua' && repairPending > 0 && (
+                <span className="side-nav__badge" aria-hidden="true">{repairPending > 99 ? '99+' : repairPending}</span>
+              )}
             </NavLink>
           ))}
         </div>
@@ -104,6 +108,7 @@ export default function ChuTroLayout() {
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false)
   const [accountMenuAnchor, setAccountMenuAnchor] = useState(null)
   const [unread, setUnread] = useState(0)
+  const [repairPending, setRepairPending] = useState(0)
   const workspaceMenuRef = useRef(null)
   const accountMenuRef = useRef(null)
   const topbarAccountMenuRef = useRef(null)
@@ -115,14 +120,26 @@ export default function ChuTroLayout() {
 
   useEffect(() => {
     let active = true
-    api.get('/thong-bao/chua-doc')
-      .then((response) => {
-        if (active) setUnread(response.data?.total || 0)
-      })
-      .catch(() => {
-        if (active) setUnread(0)
-      })
-    return () => { active = false }
+    const taiSoLuong = async () => {
+      const [notifications, repairs] = await Promise.allSettled([
+        api.get('/thong-bao/chua-doc'),
+        api.get('/yeu-cau-sua-chua/cho-xu-ly/dem'),
+      ])
+      if (!active) return
+      setUnread(notifications.status === 'fulfilled' ? notifications.value.data?.total || 0 : 0)
+      setRepairPending(repairs.status === 'fulfilled' ? repairs.value.data?.total || 0 : 0)
+    }
+    const refreshOnFocus = () => { if (!document.hidden) void taiSoLuong() }
+    void taiSoLuong()
+    const intervalId = window.setInterval(taiSoLuong, 30000)
+    window.addEventListener('focus', refreshOnFocus)
+    document.addEventListener('visibilitychange', refreshOnFocus)
+    return () => {
+      active = false
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', refreshOnFocus)
+      document.removeEventListener('visibilitychange', refreshOnFocus)
+    }
   }, [location.pathname])
 
   useEffect(() => {
@@ -249,7 +266,7 @@ export default function ChuTroLayout() {
             </div>
           )}
         </div>
-        <Navigation onNavigate={() => setMenuOpen(false)} />
+        <Navigation onNavigate={() => setMenuOpen(false)} repairPending={repairPending} />
         <div className="sidebar-bottom">
           <div className="sidebar-help"><span className="sidebar-help__mark"><CircleHelp size={16} aria-hidden="true" /></span><span><b>Cần hỗ trợ?</b><small>Xem hướng dẫn sử dụng</small></span></div>
           <div className="account-menu-wrap" ref={accountMenuRef}>

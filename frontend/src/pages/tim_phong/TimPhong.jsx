@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Building2,
   CalendarClock,
@@ -8,10 +8,8 @@ import {
   MapPin,
   Map,
   Maximize2,
-  MessageSquarePlus,
   RotateCcw,
   Search,
-  Send,
   Star,
   Users,
 } from 'lucide-react';
@@ -99,7 +97,6 @@ function tinKhongGianPhuHop(tin, tinhThanh, phuongXa) {
 
 export default function TimPhong() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const tinIdBanDau = useRef(searchParams.get('tinId'));
 
@@ -133,13 +130,6 @@ export default function TimPhong() {
     ghiChu: '',
   });
   const [dangDatLich, setDangDatLich] = useState(false);
-
-  // Form gửi đánh giá phòng (API đánh giá của Hùng)
-  const [formDanhGia, setFormDanhGia] = useState({
-    soSao: 5,
-    noiDung: '',
-  });
-  const [dangGuiDanhGia, setDangGuiDanhGia] = useState(false);
 
   // Thông báo phản hồi
   const [loi, setLoi] = useState('');
@@ -315,40 +305,6 @@ export default function TimPhong() {
       setLoi(errorMessage(err, 'Không thể gửi lịch hẹn xem phòng. Vui lòng thử lại.'));
     } finally {
       setDangDatLich(false);
-    }
-  }
-
-  // Gửi đánh giá phòng (API /danh-gia của Hùng)
-  async function xuLyGuiDanhGia(e) {
-    e.preventDefault();
-    if (!tinDangChon) return;
-    if (!user) {
-      navigate('/dang-nhap', { state: { from: `${window.location.pathname}${window.location.search}` } });
-      return;
-    }
-    if (!formDanhGia.noiDung.trim()) {
-      setLoi('Vui lòng nhập nội dung nhận xét về phòng trọ.');
-      return;
-    }
-
-    setDangGuiDanhGia(true);
-    setLoi('');
-    setThanhCong('');
-    try {
-      const maPhong = tinDangChon.maPhong || tinDangChon.phong?._id || tinDangChon.phong || idOf(tinDangChon);
-      await api.post('/danh-gia-phong', {
-        phongTroId: maPhong,
-        tinDangId: idOf(tinDangChon),
-        diem: Number(formDanhGia.soSao) || 5,
-        noiDung: formDanhGia.noiDung.trim(),
-      });
-      setThanhCong('Cảm ơn bạn đã gửi đánh giá phòng!');
-      setFormDanhGia({ soSao: 5, noiDung: '' });
-      await taiDanhGiaTheoTin(tinDangChon);
-    } catch (err) {
-      setLoi(errorMessage(err, 'Không thể gửi đánh giá phòng.'));
-    } finally {
-      setDangGuiDanhGia(false);
     }
   }
 
@@ -780,65 +736,19 @@ export default function TimPhong() {
                 {/* Khu vực Đánh giá & Nhận xét phòng (API của Hùng) */}
                 <div className="tp-section-box">
                   <h2 className="tp-section-title">
-                    <MessageSquarePlus size={17} color="#2563d9" /> Đánh giá từ người thuê (
+                    <Star size={17} color="#2563d9" /> Đánh giá từ người thuê (
                     {dsDanhGia.length})
                   </h2>
-
-                  {user ? <form onSubmit={xuLyGuiDanhGia} style={{ marginBottom: 14 }}>
-                    <div className="form-grid form-grid--two">
-                      <label className="field-label">
-                        Mức độ hài lòng
-                        <select
-                          className="select"
-                          value={formDanhGia.soSao}
-                          onChange={(e) =>
-                            setFormDanhGia((p) => ({ ...p, soSao: Number(e.target.value) }))
-                          }
-                        >
-                          <option value={5}>5 sao - Rất hài lòng</option>
-                          <option value={4}>4 sao - Tốt</option>
-                          <option value={3}>3 sao - Bình thường</option>
-                          <option value={2}>2 sao - Chưa hài lòng</option>
-                          <option value={1}>1 sao - Kém</option>
-                        </select>
-                      </label>
-
-                      <label className="field-label">
-                        Nhận xét của bạn
-                        <input
-                          className="field"
-                          type="text"
-                          placeholder="Chia sẻ trải nghiệm thực tế về phòng trọ này..."
-                          value={formDanhGia.noiDung}
-                          onChange={(e) =>
-                            setFormDanhGia((p) => ({ ...p, noiDung: e.target.value }))
-                          }
-                        />
-                      </label>
-                    </div>
-
-                    <div className="form-actions">
-                      <button
-                        type="submit"
-                        className="button button--primary"
-                        disabled={dangGuiDanhGia}
-                      >
-                        <Send size={14} /> Gửi đánh giá
-                      </button>
-                      <SavingLabel active={dangGuiDanhGia} children="Đang gửi..." />
-                    </div>
-                  </form> : (
-                    <div className="alert alert--info" style={{ marginBottom: 14 }}>
-                      <span>Đăng nhập bằng tài khoản người thuê để gửi đánh giá.</span>
-                      <Link to="/dang-nhap" state={{ from: `${window.location.pathname}${window.location.search}` }}>Đăng nhập</Link>
-                    </div>
-                  )}
+                  <div className="alert alert--info" style={{ marginBottom: 14 }}>
+                    <span>Chỉ người đang hoặc đã thuê phòng theo hợp đồng mới được đánh giá. Gửi đánh giá từ cổng người thuê.</span>
+                    <Link to="/khach-thue">Vào cổng người thuê</Link>
+                  </div>
 
                   {dangTaiDanhGia ? (
                     <div className="cell-subtitle">Đang tải đánh giá...</div>
                   ) : dsDanhGia.length === 0 ? (
                     <div className="cell-subtitle">
-                      Chưa có đánh giá nào cho phòng này. Hãy là người đầu tiên chia sẻ nhận xét!
+                      Chưa có đánh giá công khai cho phòng này. Đánh giá sẽ xuất hiện sau khi được duyệt.
                     </div>
                   ) : (
                     <div className="tp-review-list">

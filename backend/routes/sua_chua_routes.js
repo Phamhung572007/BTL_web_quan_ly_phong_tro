@@ -3,6 +3,7 @@ const router = express.Router();
 const { xacThuc, phanQuyen } = require('../middleware/xac_thuc');
 const {
   layDanhSachSuaChua,
+  demYeuCauChoXuLy,
   layChiTietSuaChua,
   taoYeuCauSuaChua,
   capNhatTrangThaiSuaChua,
@@ -10,6 +11,7 @@ const {
 const { body, param, kiemTraDuLieu } = require('./hung_route_helpers');
 
 router.get('/', xacThuc, layDanhSachSuaChua);
+router.get('/cho-xu-ly/dem', xacThuc, phanQuyen('CHU_TRO', 'ADMIN'), demYeuCauChoXuLy);
 router.get('/:maYeuCau', xacThuc, [param('maYeuCau').isMongoId(), kiemTraDuLieu], layChiTietSuaChua);
 router.post('/', xacThuc, phanQuyen('KHACH_THUE'), [
   body('tieuDe').trim().isLength({ min: 3, max: 150 }),

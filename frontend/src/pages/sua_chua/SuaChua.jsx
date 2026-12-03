@@ -139,6 +139,8 @@ export default function SuaChua() {
       const chuoiTim = [
         item.tieuDe,
         item.moTa,
+        item.phong?.dayTroId?.tenDayTro,
+        item.phong?.dayTro?.tenDayTro,
         item.phong?.tenPhong,
         item.phong?.soPhong,
         item.nguoiGui?.hoTen,
@@ -438,6 +440,9 @@ export default function SuaChua() {
               <h2>Xử lý sự cố: {dangXuLyItem.tieuDe}</h2>
               <p>
                 Phòng: {dangXuLyItem.phong?.tenPhong || dangXuLyItem.phong?.soPhong || 'Chưa gắn phòng'}{' '}
+                {(dangXuLyItem.phong?.dayTroId?.tenDayTro || dangXuLyItem.phong?.dayTro?.tenDayTro)
+                  ? `· Dãy ${dangXuLyItem.phong.dayTroId?.tenDayTro || dangXuLyItem.phong.dayTro?.tenDayTro} `
+                  : ''}
                 · Người gửi: {dangXuLyItem.nguoiGui?.hoTen || 'Khách thuê'}
               </p>
             </div>
@@ -570,7 +575,8 @@ export default function SuaChua() {
             <div className="sc-list">
               {danhSachLoc.map((item) => {
                 const danhSachAnh = Array.isArray(item.hinhAnh) ? item.hinhAnh : [];
-                const tenPhong = item.phong?.tenPhong || item.phong?.soPhong;
+                const tenPhong = item.phong?.tenPhong || (item.phong?.soPhong ? `Phòng ${item.phong.soPhong}` : '');
+                const tenDayTro = item.phong?.dayTroId?.tenDayTro || item.phong?.dayTro?.tenDayTro;
 
                 return (
                   <article className="sc-row" key={idOf(item)}>
@@ -582,7 +588,7 @@ export default function SuaChua() {
                       <div className="sc-row-main">
                         <div className="sc-row-header">
                           <h3 className="sc-row-title">{item.tieuDe}</h3>
-                          {tenPhong && <span className="sc-room-tag">{tenPhong}</span>}
+                          {(tenPhong || tenDayTro) && <span className="sc-room-tag">{[tenDayTro, tenPhong].filter(Boolean).join(' · ')}</span>}
                           {item.mucDoUuTien && (
                             <span className={`sc-priority-tag sc-priority-tag--${item.mucDoUuTien}`}>
                               {MUC_DO_LABELS[item.mucDoUuTien] || item.mucDoUuTien}

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Fragment } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowUpRight, FileText, House, Wrench } from 'lucide-react'
+import { ArrowUpRight, FileText, House, MessageSquarePlus, Send, Star, Wrench } from 'lucide-react'
 import api from '../../services/api.js'
 import { EmptyState, LoadingRows, Notice, PageHeader, Status } from '../../components/WorkspaceUI.jsx'
 import PublicNavbar from '../../components/PublicNavbar.jsx'
-import { errorMessage, formatDate, formatMoney, formatNumber } from '../../utils/format.js'
+import { errorMessage, formatDate, formatMoney, formatNumber, idOf } from '../../utils/format.js'
 import './KhachThueHome.css'
 
 function apiData(response) {
@@ -26,12 +26,46 @@ function displayValue(value, fallback = '—') {
   return fallback
 }
 
+function tenPhongHopDong(hopDong) {
+  const phong = hopDong?.phongTroId
+  if (!phong) return 'Phòng đã thuê'
+  const soPhong = phong.soPhong || phong.tenPhong || 'chưa có số phòng'
+  const tenDay = phong.dayTroId?.tenDayTro
+  return tenDay ? `${tenDay} · Phòng ${soPhong}` : `Phòng ${soPhong}`
+}
+
+const nhanTrangThaiDanhGia = {
+  CHO_DUYET: 'Chờ chủ trọ duyệt',
+  DA_DUYET: 'Đã công khai',
+  DA_AN: 'Đã ẩn',
+  TU_CHOI: 'Bị từ chối',
+}
+
+const nhanTrangThaiSuaChua = {
+  CHO_XU_LY: 'Chờ xử lý',
+  DANG_XU_LY: 'Đang xử lý',
+  HOAN_THANH: 'Hoàn thành',
+  TU_CHOI: 'Từ chối',
+}
+
 export default function KhachThueHome({ tab = 'overview' }) {
   const { id: invoiceId } = useParams()
   const [portal, setPortal] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [expandedInvoiceId, setExpandedInvoiceId] = useState('')
+  const [danhGiaTheoHopDong, setDanhGiaTheoHopDong] = useState([])
+  const [dangTaiDanhGia, setDangTaiDanhGia] = useState(true)
+  const [loiDanhGia, setLoiDanhGia] = useState('')
+  const [thanhCongDanhGia, setThanhCongDanhGia] = useState('')
+  const [dangGuiDanhGia, setDangGuiDanhGia] = useState(false)
+  const [hopDongDanhGiaId, setHopDongDanhGiaId] = useState('')
+  const [diemDanhGia, setDiemDanhGia] = useState(5)
+  const [noiDungDanhGia, setNoiDungDanhGia] = useState('')
+  const [taiLaiDanhGia, setTaiLaiDanhGia] = useState(0)
+  const [yeuCauSuaChua, setYeuCauSuaChua] = useState([])
+  const [dangTaiSuaChua, setDangTaiSuaChua] = useState(true)
+  const [loiSuaChua, setLoiSuaChua] = useState('')
 
   useEffect(() => {
     let active = true
@@ -58,8 +92,74 @@ export default function KhachThueHome({ tab = 'overview' }) {
     return () => { active = false }
   }, [invoiceId])
 
+  useEffect(() => {
+    let active = true
+    api.get('/danh-gia-phong/nguoi-thue/cua-toi')
+      .then((response) => {
+        if (active) setDanhGiaTheoHopDong(asList(apiData(response)))
+      })
+      .catch((loadError) => {
+        if (active) setLoiDanhGia(errorMessage(loadError, 'Không thể tải đánh giá của bạn.'))
+      })
+      .finally(() => { if (active) setDangTaiDanhGia(false) })
+    return () => { active = false }
+  }, [taiLaiDanhGia])
+
+  useEffect(() => {
+    if (tab !== 'overview') return undefined
+    let active = true
+    api.get('/yeu-cau-sua-chua?limit=3')
+      .then((response) => {
+        if (active) setYeuCauSuaChua(asList(apiData(response)))
+      })
+      .catch((loadError) => {
+        if (active) setLoiSuaChua(errorMessage(loadError, 'Không thể tải tiến độ sửa chữa.'))
+      })
+      .finally(() => { if (active) setDangTaiSuaChua(false) })
+    return () => { active = false }
+  }, [tab])
+
   const isInvoices = tab === 'invoices'
   const invoices = asList(portal?.hoaDon)
+  const hopDongChuaDanhGia = danhGiaTheoHopDong.filter((item) => !item.danhGia)
+  const hopDongChon = hopDongChuaDanhGia.find((item) => String(item.hopDong?._id) === hopDongDanhGiaId)
+    || hopDongChuaDanhGia[0]
+
+  async function xuLyGuiDanhGia(e) {
+    e.preventDefault()
+    const noiDung = noiDungDanhGia.trim()
+    const hopDong = hopDongChon?.hopDong
+    const phongTroId = hopDong?.phongTroId?._id || hopDong?.phongTroId
+    if (!hopDong?._id || !phongTroId) {
+      setLoiDanhGia('Không tìm thấy hợp đồng hoặc phòng đủ điều kiện để đánh giá.')
+      return
+    }
+    if (noiDung.length < 10 || noiDung.length > 5000) {
+      setLoiDanhGia('Nhận xét cần có từ 10 đến 5.000 ký tự.')
+      return
+    }
+
+    setDangGuiDanhGia(true)
+    setLoiDanhGia('')
+    setThanhCongDanhGia('')
+    try {
+      await api.post('/danh-gia-phong', {
+        hopDongId: hopDong._id,
+        phongTroId,
+        diem: Number(diemDanhGia),
+        noiDung,
+      })
+      setThanhCongDanhGia('Đã gửi đánh giá. Đánh giá sẽ được hiển thị sau khi chủ trọ duyệt.')
+      setNoiDungDanhGia('')
+      setHopDongDanhGiaId('')
+      setDangTaiDanhGia(true)
+      setTaiLaiDanhGia((value) => value + 1)
+    } catch (submitError) {
+      setLoiDanhGia(errorMessage(submitError, 'Không thể gửi đánh giá phòng.'))
+    } finally {
+      setDangGuiDanhGia(false)
+    }
+  }
 
   return (
     <>
@@ -70,7 +170,11 @@ export default function KhachThueHome({ tab = 'overview' }) {
           description={isInvoices
             ? 'Theo dõi các khoản cần thanh toán, hạn thanh toán và lịch sử hóa đơn.'
             : 'Theo dõi phòng đang thuê, hợp đồng và các hóa đơn thuộc tài khoản của bạn.'}
-          actions={<Link className="button button--warm" to="/khach-thue/sua-chua"><Wrench size={14} /> Báo sửa chữa</Link>}
+          actions={<>
+            {!isInvoices && <a className="button" href="#danh-gia-cua-toi"><Star size={14} /> Đánh giá phòng</a>}
+            {!isInvoices && <Link className="button" to="/khach-thue/bang-tin"><FileText size={14} /> Bảng tin</Link>}
+            <Link className="button button--warm" to="/khach-thue/sua-chua"><Wrench size={14} /> Báo sửa chữa</Link>
+          </>}
         />
 
         {error && <Notice>{error}</Notice>}
@@ -111,6 +215,23 @@ export default function KhachThueHome({ tab = 'overview' }) {
               </div>
             </article>
           </div>
+
+          {!isInvoices && <section className="panel tenant-portal__repairs">
+            <div className="panel__heading">
+              <div><h2><Wrench size={15} /> Theo dõi sửa chữa</h2><p>Chủ trọ cập nhật tiến độ; bạn có thể xem trạng thái và phản hồi mới nhất tại đây.</p></div>
+              <Link className="text-link" to="/khach-thue/sua-chua">Mở mục sửa chữa <ArrowUpRight size={13} /></Link>
+            </div>
+            <div className="panel__body--flush">
+              {loiSuaChua ? <div className="tenant-portal__repair-error"><Notice>{loiSuaChua}</Notice></div> : dangTaiSuaChua ? <LoadingRows columns={3} rows={2} /> : yeuCauSuaChua.length === 0 ? (
+                <EmptyState title="Chưa có yêu cầu sửa chữa" detail="Khi bạn gửi báo cáo sự cố, trạng thái xử lý sẽ được theo dõi tại đây." action={<Link className="button button--primary" to="/khach-thue/sua-chua"><Wrench size={14} /> Báo sự cố</Link>} />
+              ) : <div className="tenant-repair-list">{yeuCauSuaChua.map((item) => (
+                <article className="tenant-repair-row" key={idOf(item)}>
+                  <div><strong>{item.tieuDe || 'Yêu cầu sửa chữa'}</strong><p>{item.phanHoiChuTro || item.moTa || 'Đang chờ chủ trọ cập nhật.'}</p><small>Cập nhật {formatDate(item.updatedAt || item.createdAt)}</small></div>
+                  <Status value={item.trangThai} label={nhanTrangThaiSuaChua[item.trangThai] || item.trangThai || 'Chưa cập nhật'} />
+                </article>
+              ))}</div>}
+            </div>
+          </section>}
 
           <section className="panel tenant-portal__invoices">
             <div className="panel__heading">
@@ -169,6 +290,72 @@ export default function KhachThueHome({ tab = 'overview' }) {
               )}
             </div>
           </section>
+
+          {!isInvoices && <section className="panel tenant-portal__reviews" id="danh-gia-cua-toi">
+            <div className="panel__heading">
+              <div><h2><MessageSquarePlus size={15} /> Đánh giá phòng đã thuê</h2><p>Chỉ hợp đồng của tài khoản này mới được dùng để gửi đánh giá.</p></div>
+            </div>
+            <div className="panel__body">
+              {loiDanhGia && <Notice>{loiDanhGia}</Notice>}
+              {thanhCongDanhGia && <Notice tone="success" onClose={() => setThanhCongDanhGia('')}>{thanhCongDanhGia}</Notice>}
+              {dangTaiDanhGia ? <LoadingRows columns={3} rows={2} /> : (
+                <>
+                  {hopDongChuaDanhGia.length > 0 ? <form className="tenant-review-form" onSubmit={xuLyGuiDanhGia}>
+                    <label className="field-label">
+                      Hợp đồng / phòng
+                      <select className="select" value={hopDongChon?.hopDong?._id || ''} onChange={(event) => setHopDongDanhGiaId(event.target.value)}>
+                        {hopDongChuaDanhGia.map((item) => <option key={idOf(item.hopDong)} value={idOf(item.hopDong)}>
+                          {tenPhongHopDong(item.hopDong)} · {item.hopDong.trangThai === 'HIEU_LUC' ? 'Đang thuê' : 'Đã thuê'}
+                        </option>)}
+                      </select>
+                    </label>
+                    <div className="tenant-review-form__row">
+                      <label className="field-label">
+                        Mức độ hài lòng
+                        <select className="select" value={diemDanhGia} onChange={(event) => setDiemDanhGia(Number(event.target.value))}>
+                          <option value={5}>5 sao · Rất hài lòng</option>
+                          <option value={4}>4 sao · Tốt</option>
+                          <option value={3}>3 sao · Bình thường</option>
+                          <option value={2}>2 sao · Chưa hài lòng</option>
+                          <option value={1}>1 sao · Kém</option>
+                        </select>
+                      </label>
+                      <label className="field-label">
+                        Nhận xét của bạn
+                        <textarea className="textarea" minLength={10} maxLength={5000} required rows={3}
+                          placeholder="Chia sẻ trải nghiệm thực tế về phòng đã thuê (tối thiểu 10 ký tự)."
+                          value={noiDungDanhGia} onChange={(event) => setNoiDungDanhGia(event.target.value)} />
+                      </label>
+                    </div>
+                    <button className="button button--primary" type="submit" disabled={dangGuiDanhGia}>
+                      <Send size={14} /> {dangGuiDanhGia ? 'Đang gửi…' : 'Gửi đánh giá'}
+                    </button>
+                  </form> : danhGiaTheoHopDong.length === 0 ? (
+                    <EmptyState title="Chưa có hợp đồng để đánh giá" detail="Khi tài khoản của bạn được liên kết với hợp đồng thuê, phòng sẽ xuất hiện tại đây." />
+                  ) : <div className="alert alert--info">Bạn đã gửi đánh giá cho tất cả hợp đồng đủ điều kiện.</div>}
+
+                  {danhGiaTheoHopDong.some((item) => item.danhGia) && <div className="tenant-review-history">
+                    <h3>Đánh giá đã gửi</h3>
+                    {danhGiaTheoHopDong.filter((item) => item.danhGia).map((item) => (
+                      <article className="tenant-review-history__item" key={idOf(item.danhGia)}>
+                        <div className="tenant-review-history__top">
+                          <strong>{tenPhongHopDong(item.hopDong)}</strong>
+                          <span className={`tenant-review-status tenant-review-status--${item.danhGia.trangThai?.toLowerCase()}`}>
+                            {nhanTrangThaiDanhGia[item.danhGia.trangThai] || 'Đã gửi'}
+                          </span>
+                        </div>
+                        <div className="tenant-review-history__stars" aria-label={`${item.danhGia.diem} trên 5 sao`}>
+                          {Array.from({ length: 5 }, (_, index) => <Star key={index} size={14} fill={index < Number(item.danhGia.diem) ? 'currentColor' : 'none'} />)}
+                          <span>{formatDate(item.danhGia.createdAt)}</span>
+                        </div>
+                        <p>{item.danhGia.noiDung}</p>
+                      </article>
+                    ))}
+                  </div>}
+                </>
+              )}
+            </div>
+          </section>}
         </>
         )}
       </section>

@@ -3,11 +3,14 @@ import { Link, Routes, Route } from "react-router-dom";
 import TimPhong from "../pages/tim_phong/TimPhong.jsx";
 import OGhep from "../pages/o_ghep/OGhep.jsx";
 import KhachThueHome from "../pages/khach_thue/KhachThueHome.jsx";
+import PublicNavbar from "../components/PublicNavbar.jsx";
 import { BaoVeRoute } from "./BaoVeRoute.jsx";
 import { EmptyState } from "../components/WorkspaceUI.jsx";
 
 const SuaChua = lazy(() => import("../pages/sua_chua/SuaChua.jsx"));
 const TaiKhoan = lazy(() => import("../pages/tai_khoan/TaiKhoan.jsx"));
+const ThongBao = lazy(() => import("../pages/thong_bao/ThongBao.jsx"));
+const BangTinNguoiThue = lazy(() => import("../pages/khach_thue/BangTinNguoiThue.jsx"));
 
 class KhachThueErrorBoundary extends Component {
   state = { hasError: false };
@@ -42,6 +45,8 @@ export default function KhachThueRoutes() {
       <Route index element={<BaoVeRoute vaiTroChoPhep={["KHACH_THUE"]}><KhachThueHome /></BaoVeRoute>} />
       <Route path="hoa-don" element={<BaoVeRoute vaiTroChoPhep={["KHACH_THUE"]}><KhachThueHome tab="invoices" /></BaoVeRoute>} />
       <Route path="hoa-don/:id" element={<BaoVeRoute vaiTroChoPhep={["KHACH_THUE"]}><KhachThueHome tab="invoices" /></BaoVeRoute>} />
+      <Route path="thong-bao" element={<BaoVeRoute vaiTroChoPhep={["KHACH_THUE"]}><><PublicNavbar active="workspace" /><ThongBao /></></BaoVeRoute>} />
+      <Route path="bang-tin" element={<BaoVeRoute vaiTroChoPhep={["KHACH_THUE"]}><BangTinNguoiThue /></BaoVeRoute>} />
 
       {/* Các route của Thành viên 3 */}
       <Route

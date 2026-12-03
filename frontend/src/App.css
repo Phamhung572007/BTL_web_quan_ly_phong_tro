@@ -29,6 +29,7 @@
 .side-nav__link { min-height: 37px; display: flex; align-items: center; gap: 10px; margin: 2px 0; padding: 0 10px; color: #52647d; border-radius: 6px; text-decoration: none; transition: background-color .16s ease, color .16s ease; }
 .side-nav__link:hover { background: #f4f7fb; color: var(--blue-dark); }
 .side-nav__link.is-active { color: var(--blue-dark); background: #eaf1ff; font-weight: 650; }
+.side-nav__badge { min-width: 19px; height: 19px; display: inline-grid; place-items: center; margin-left: auto; padding: 0 5px; border-radius: 10px; background: #fff0e8; color: #c44f13; font-size: 10px; font-weight: 750; line-height: 1; }
 .sidebar-bottom { margin-top: auto; }
 .sidebar-help { display: flex; align-items: center; gap: 9px; padding: 11px 8px 14px; border-top: 1px solid #edf1f6; }
 .sidebar-help__mark { width: 23px; height: 23px; display: grid; place-items: center; border: 1px solid #b8c9e1; border-radius: 50%; color: var(--blue-dark); font-weight: 700; }

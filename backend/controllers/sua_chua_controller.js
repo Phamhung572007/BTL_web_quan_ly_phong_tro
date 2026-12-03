@@ -4,6 +4,7 @@ const HopDong = require('../models/hop_dong');
 const PhongTro = require('../models/phong_tro');
 const { taoLoiHttp } = require('../middleware/yeu_cau_quyen_chu_tro');
 const { guiThanhCong, guiThatBai } = require('../utils/phan_hoi_api');
+const { guiThongBao } = require('../services/tao_thong_bao');
 
 function chuanHoaYeuCau(yeuCau) {
   const data = typeof yeuCau?.toObject === 'function' ? yeuCau.toObject() : yeuCau;
@@ -38,7 +39,10 @@ const layDanhSachSuaChua = async (req, res, next) => {
 
     const [danhSach, total] = await Promise.all([
       YeuCauSuaChua.find(dieuKien)
-        .populate('phongId')
+        .populate({
+          path: 'phongId',
+          populate: { path: 'dayTroId', select: 'tenDayTro' },
+        })
         .populate('nguoiGuiId', 'hoTen soDienThoai')
         .sort({ createdAt: -1 })
         .skip(skip)
@@ -65,11 +69,29 @@ const layDanhSachSuaChua = async (req, res, next) => {
   }
 };
 
+// GET /api/yeu-cau-sua-chua/cho-xu-ly/dem
+const demYeuCauChoXuLy = async (req, res, next) => {
+  try {
+    const dieuKien = { trangThai: 'CHO_XU_LY' };
+    if (req.user.vaiTro !== 'ADMIN') dieuKien.chuTroId = req.user._id;
+    const total = await YeuCauSuaChua.countDocuments(dieuKien);
+    return guiThanhCong(res, {
+      message: 'Đã đếm yêu cầu sửa chữa đang chờ tiếp nhận.',
+      data: { total },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // GET /api/yeu-cau-sua-chua/:maYeuCau
 const layChiTietSuaChua = async (req, res, next) => {
   try {
     const yeuCau = await YeuCauSuaChua.findById(req.params.maYeuCau)
-      .populate('phongId')
+      .populate({
+        path: 'phongId',
+        populate: { path: 'dayTroId', select: 'tenDayTro' },
+      })
       .populate('nguoiGuiId', 'hoTen soDienThoai');
 
     if (!yeuCau) {
@@ -110,7 +132,7 @@ const taoYeuCauSuaChua = async (req, res, next) => {
     }).sort({ ngayBatDau: -1 }).select('phongTroId chuTroId').lean();
     if (!hopDong?.phongTroId) throw taoLoiHttp(403, 'Hồ sơ người thuê chưa có hợp đồng hiệu lực.');
 
-    const phong = await PhongTro.findOne({ _id: hopDong.phongTroId, chuTroId: hopDong.chuTroId }).select('_id chuTroId').lean();
+    const phong = await PhongTro.findOne({ _id: hopDong.phongTroId, chuTroId: hopDong.chuTroId }).select('_id chuTroId soPhong').lean();
     if (!phong) throw taoLoiHttp(404, 'Không tìm thấy phòng thuộc hợp đồng của bạn.');
 
     const yeuCauMoi = await YeuCauSuaChua.create({
@@ -121,6 +143,17 @@ const taoYeuCauSuaChua = async (req, res, next) => {
       phongId: phong._id,
       chuTroId: phong.chuTroId,
       nguoiGuiId: req.user._id,
+    });
+
+    await guiThongBao({
+      nguoiNhanIds: [phong.chuTroId],
+      nguoiGuiId: req.user._id,
+      loaiThongBao: 'SUA_CHUA',
+      tieuDe: 'Có yêu cầu sửa chữa mới',
+      noiDung: `${req.body.tieuDe} · Phòng ${phong.soPhong || ''}`.trim(),
+      duongDan: '/sua-chua',
+      doiTuongModel: 'YeuCauSuaChua',
+      doiTuongId: yeuCauMoi._id,
     });
 
     return guiThanhCong(res, {
@@ -144,20 +177,43 @@ const capNhatTrangThaiSuaChua = async (req, res, next) => {
     const dieuKien = { _id: req.params.maYeuCau };
     if (req.user.vaiTro !== 'ADMIN') dieuKien.chuTroId = req.user._id;
 
-    const yeuCau = await YeuCauSuaChua.findOneAndUpdate(
-      dieuKien,
-      {
-        trangThai,
-        phanHoiChuTro: String(phanHoiChuTro || '').trim().slice(0, 2000),
-        chiPhiSuaChua: Number(chiPhiSuaChua) || 0,
-      },
-      { new: true, runValidators: true }
-    );
+    const yeuCau = await YeuCauSuaChua.findOne(dieuKien);
 
     if (!yeuCau) {
       return guiThatBai(res, {
         statusCode: 404,
         message: 'Không tìm thấy yêu cầu sửa chữa hoặc bạn không có quyền cập nhật.',
+      });
+    }
+
+    const phanHoiMoi = String(phanHoiChuTro || '').trim().slice(0, 2000);
+    const chiPhiMoi = Number(chiPhiSuaChua) || 0;
+    const coThayDoi = yeuCau.trangThai !== trangThai
+      || String(yeuCau.phanHoiChuTro || '') !== phanHoiMoi
+      || (Number(yeuCau.chiPhiSuaChua ?? yeuCau.chiPhiPhatSinh) || 0) !== chiPhiMoi;
+    yeuCau.trangThai = trangThai;
+    yeuCau.phanHoiChuTro = phanHoiMoi;
+    yeuCau.chiPhiSuaChua = chiPhiMoi;
+    await yeuCau.save();
+
+    if (coThayDoi && yeuCau.nguoiGuiId) {
+      const nhanTrangThai = {
+        CHO_XU_LY: 'Chờ xử lý', DANG_XU_LY: 'Đang xử lý', HOAN_THANH: 'Hoàn thành', TU_CHOI: 'Từ chối',
+      }[yeuCau.trangThai] || yeuCau.trangThai;
+      const noiDung = [
+        `${yeuCau.tieuDe}: ${nhanTrangThai}.`,
+        phanHoiMoi ? `Phản hồi: ${phanHoiMoi}` : '',
+        chiPhiMoi > 0 ? `Chi phí dự kiến: ${chiPhiMoi.toLocaleString('vi-VN')} ₫.` : '',
+      ].filter(Boolean).join(' ');
+      await guiThongBao({
+        nguoiNhanIds: [yeuCau.nguoiGuiId],
+        nguoiGuiId: req.user._id,
+        loaiThongBao: 'SUA_CHUA',
+        tieuDe: 'Cập nhật yêu cầu sửa chữa',
+        noiDung,
+        duongDan: '/khach-thue/sua-chua',
+        doiTuongModel: 'YeuCauSuaChua',
+        doiTuongId: yeuCau._id,
       });
     }
 
@@ -172,6 +228,7 @@ const capNhatTrangThaiSuaChua = async (req, res, next) => {
 
 module.exports = {
   layDanhSachSuaChua,
+  demYeuCauChoXuLy,
   layChiTietSuaChua,
   taoYeuCauSuaChua,
   capNhatTrangThaiSuaChua,

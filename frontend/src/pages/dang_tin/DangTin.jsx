@@ -134,6 +134,13 @@ export default function DangTin() {
   const handleThemUrlAnh = () => {
     const url = urlAnhNhapTay.trim();
     if (!url) return;
+    try {
+      const parsedUrl = new URL(url);
+      if (!['http:', 'https:'].includes(parsedUrl.protocol)) throw new Error('invalid protocol');
+    } catch {
+      hienThongBao('error', 'URL ảnh phải bắt đầu bằng http:// hoặc https://.');
+      return;
+    }
     setForm((prev) => ({ ...prev, hinhAnh: [...prev.hinhAnh, url] }));
     setUrlAnhNhapTay('');
   };
@@ -147,19 +154,53 @@ export default function DangTin() {
 
   const handleLuuTinDang = async (e) => {
     e.preventDefault();
+    const tieuDe = form.tieuDe.trim();
+    const moTaChiTiet = form.moTaChiTiet.trim();
+    const soDienThoaiLienHe = form.soDienThoaiLienHe.trim();
+    const giaChoThue = Number(form.giaChoThue);
+    const dienTich = Number(form.dienTich);
+
+    if (!form.phongTroId) {
+      hienThongBao('error', 'Vui lòng chọn phòng trống muốn đăng tin.');
+      return;
+    }
+    if (tieuDe.length < 5 || tieuDe.length > 150) {
+      hienThongBao('error', 'Tiêu đề cần có từ 5 đến 150 ký tự.');
+      return;
+    }
+    if (form.giaChoThue === '' || !Number.isFinite(giaChoThue) || giaChoThue < 0) {
+      hienThongBao('error', 'Vui lòng nhập giá thuê hợp lệ (từ 0 trở lên).');
+      return;
+    }
+    if (form.dienTich === '' || !Number.isFinite(dienTich) || dienTich < 1 || dienTich > 10000) {
+      hienThongBao('error', 'Diện tích cần nằm trong khoảng 1–10.000 m².');
+      return;
+    }
+    if (!/^[0-9+() .-]{8,30}$/.test(soDienThoaiLienHe)) {
+      hienThongBao('error', 'Vui lòng nhập số điện thoại liên hệ hợp lệ.');
+      return;
+    }
+    if (moTaChiTiet.length < 10 || moTaChiTiet.length > 5000) {
+      hienThongBao('error', 'Mô tả cần có từ 10 đến 5.000 ký tự.');
+      return;
+    }
     if (form.hinhAnh.length === 0) {
       hienThongBao('error', 'Vui lòng tải lên hoặc thêm ít nhất 1 hình ảnh phòng.');
+      return;
+    }
+    if (form.hinhAnh.length > 20) {
+      hienThongBao('error', 'Mỗi tin đăng có thể có tối đa 20 ảnh.');
       return;
     }
 
     setDangLuu(true);
     const payload = {
       phongTroId: form.phongTroId,
-      tieuDe: form.tieuDe.trim(),
-      moTaChiTiet: form.moTaChiTiet.trim(),
-      giaChoThue: Number(form.giaChoThue),
-      dienTich: Number(form.dienTich),
-      soDienThoaiLienHe: form.soDienThoaiLienHe.trim(),
+      tieuDe,
+      moTaChiTiet,
+      giaChoThue,
+      dienTich,
+      soDienThoaiLienHe,
       hinhAnh: form.hinhAnh,
     };
 
@@ -294,7 +335,7 @@ export default function DangTin() {
                 ✕
               </button>
             </div>
-            <form className="td-form" onSubmit={handleLuuTinDang}>
+            <form className="td-form" onSubmit={handleLuuTinDang} noValidate>
               <div>
                 <label className="td-label">Chọn phòng trống muốn đăng tin *</label>
                 <select

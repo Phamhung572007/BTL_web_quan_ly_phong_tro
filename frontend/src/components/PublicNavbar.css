@@ -96,6 +96,22 @@
   flex-shrink: 0;
 }
 
+.public-navbar__notification {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid #cbd9f2;
+  border-radius: 50%;
+  background: #f7f9fd;
+  color: #38547a;
+  text-decoration: none;
+}
+.public-navbar__notification:hover { background: #fff; color: #174ea6; }
+.public-navbar__notification:focus-visible { outline: 3px solid #80a6e8; outline-offset: 2px; }
+.public-navbar__notification-badge { position: absolute; top: -4px; right: -5px; min-width: 17px; height: 17px; display: grid; place-items: center; padding: 0 4px; border: 2px solid #e6ecf8; border-radius: 20px; background: #e74b3c; color: #fff; font-size: 9px; font-weight: 750; line-height: 1; }
+
 .public-navbar__session-placeholder {
   width: 36px;
   height: 36px;
@@ -210,6 +226,7 @@
     font-size: 12px;
   }
   .public-navbar__session-placeholder { width: 34px; height: 34px; }
+  .public-navbar__notification { width: 34px; height: 34px; }
   .public-account-avatar { width: 34px; height: 34px; }
   .public-account-avatar--large { width: 34px; height: 34px; }
 }
@@ -251,6 +268,7 @@
   .public-navbar__register {
     padding: 0 10px;
   }
+  .public-navbar__notification { width: 32px; height: 32px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

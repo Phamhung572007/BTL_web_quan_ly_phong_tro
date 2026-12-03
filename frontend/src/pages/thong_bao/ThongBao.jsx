@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Banknote, Bell, CalendarClock, Check, CheckCheck, ExternalLink, FileText, RotateCcw, Star } from 'lucide-react'
+import { Banknote, Bell, CalendarClock, Check, CheckCheck, ExternalLink, FileText, MessageSquareText, RotateCcw, Star } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import api from '../../services/api.js'
 import { EmptyState, LoadingRows, Notice, PageHeader, Status } from '../../components/WorkspaceUI.jsx'
@@ -14,6 +14,8 @@ function NotificationIcon({ type }) {
         ? Star
         : type === 'HOP_DONG'
           ? FileText
+          : type === 'TIN_DANG'
+            ? MessageSquareText
           : Bell
   return <Icon size={15} strokeWidth={1.9} aria-hidden="true" />
 }
@@ -42,14 +44,14 @@ export default function ThongBao() {
 
   async function markRead(item) {
     setBusyId(item._id); setError(''); setSuccess('')
-    try { await api.patch(`/thong-bao/${item._id}/da-doc`); setSuccess('Đã đánh dấu thông báo đã đọc.'); await load() }
+    try { await api.patch(`/thong-bao/${item._id}/da-doc`); window.dispatchEvent(new Event('staysync:notifications-updated')); setSuccess('Đã đánh dấu thông báo đã đọc.'); await load() }
     catch (actionError) { setError(errorMessage(actionError,'Không thể cập nhật thông báo.')) }
     finally { setBusyId('') }
   }
   async function markAll() {
     if (!unread) return
     setBusyId('all'); setError(''); setSuccess('')
-    try { const response = await api.patch('/thong-bao/da-doc-tat-ca'); setSuccess(response.message || 'Đã đánh dấu toàn bộ thông báo đã đọc.'); await load() }
+    try { const response = await api.patch('/thong-bao/da-doc-tat-ca'); window.dispatchEvent(new Event('staysync:notifications-updated')); setSuccess(response.message || 'Đã đánh dấu toàn bộ thông báo đã đọc.'); await load() }
     catch (actionError) { setError(errorMessage(actionError,'Không thể cập nhật thông báo.')) }
     finally { setBusyId('') }
   }

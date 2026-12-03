@@ -9,9 +9,10 @@ const { xacThuc } = require('../middleware/xac_thuc');
 const { guiThanhCong, guiThatBai } = require('../utils/phan_hoi_api');
 
 const layCauHinhCloudinary = () => ({
-  cloudName: process.env.CLOUDINARY_CLOUD_NAME,
-  apiKey: process.env.CLOUDINARY_API_KEY,
-  apiSecret: process.env.CLOUDINARY_API_SECRET,
+  // Trim các giá trị copy/paste từ dashboard để tránh chữ ký sai do khoảng trắng.
+  cloudName: process.env.CLOUDINARY_CLOUD_NAME?.trim(),
+  apiKey: process.env.CLOUDINARY_API_KEY?.trim(),
+  apiSecret: process.env.CLOUDINARY_API_SECRET?.trim(),
 });
 
 const daCauHinhCloudinary = ({ cloudName, apiKey, apiSecret }) =>
@@ -28,7 +29,7 @@ router.post('/signature', xacThuc, (req, res) => {
   }
 
   const timestamp = Math.floor(Date.now() / 1000);
-  const folder = process.env.CLOUDINARY_FOLDER || 'staysync';
+  const folder = process.env.CLOUDINARY_FOLDER?.trim() || 'staysync';
   cloudinary.config({ cloud_name: cauHinh.cloudName, api_key: cauHinh.apiKey, api_secret: cauHinh.apiSecret });
   const signature = cloudinary.utils.api_sign_request({ timestamp, folder }, cauHinh.apiSecret);
 
@@ -59,7 +60,7 @@ router.post('/anh', xacThuc, (req, res) => {
     if (daCauHinhCloudinary(cauHinh)) {
       try {
         cloudinary.config({ cloud_name: cauHinh.cloudName, api_key: cauHinh.apiKey, api_secret: cauHinh.apiSecret });
-        const folder = process.env.CLOUDINARY_FOLDER || 'staysync';
+        const folder = process.env.CLOUDINARY_FOLDER?.trim() || 'staysync';
         const urls = await Promise.all(req.files.map((file) => new Promise((resolve, reject) => {
           const stream = cloudinary.uploader.upload_stream({ folder, resource_type: 'image' }, (uploadError, result) => {
             if (uploadError) return reject(uploadError);
