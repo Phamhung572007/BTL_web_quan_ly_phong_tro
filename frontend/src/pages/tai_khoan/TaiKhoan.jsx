@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Camera, KeyRound, LogOut, RotateCcw, Save, UserCheck } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext.jsx';
+import { ArrowLeft, Camera, KeyRound, LogOut, RotateCcw, Save, UserCheck } from 'lucide-react';
+import { useAuth } from '../../contexts/useAuth.js';
 import {
   layThongTinTaiKhoanApi,
   capNhatTaiKhoanApi,
@@ -9,6 +9,7 @@ import {
 } from '../../services/tai_khoan_service.js';
 import { uploadNhieuAnhApi, layUrlAnh } from '../../services/upload_service.js';
 import { Notice, PageHeader, SavingLabel, Status } from '../../components/WorkspaceUI.jsx';
+import PublicNavbar from '../../components/PublicNavbar.jsx';
 import { errorMessage, formatDate } from '../../utils/format.js';
 import './TaiKhoan.css';
 
@@ -21,7 +22,15 @@ const ROLE_LABELS = {
 
 export default function TaiKhoan() {
   const navigate = useNavigate();
-  const { user, setSession, logout } = useAuth();
+  const { user, setSession, clearSession } = useAuth();
+  const laKhachThue = user?.vaiTro === 'KHACH_THUE';
+  function quayLai() {
+    if (Number.isInteger(window.history.state?.idx) && window.history.state.idx > 0) {
+      navigate(-1);
+      return;
+    }
+    navigate('/khach-thue', { replace: true });
+  }
   const fileInputRef = useRef(null);
 
   // Dữ liệu hồ sơ từ server
@@ -50,7 +59,7 @@ export default function TaiKhoan() {
   const [thanhCong, setThanhCong] = useState('');
 
   // Tải thông tin tài khoản hiện tại
-  async function taiHoSo() {
+  const taiHoSo = useCallback(async () => {
     setDangTai(true);
     setLoi('');
     try {
@@ -67,11 +76,12 @@ export default function TaiKhoan() {
     } finally {
       setDangTai(false);
     }
-  }
+  }, [user]);
 
   useEffect(() => {
-    taiHoSo();
-  }, []);
+    const timer = window.setTimeout(() => { void taiHoSo(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [taiHoSo]);
 
   // Upload ảnh đại diện mới
   async function xuLyChonAnh(e) {
@@ -134,8 +144,8 @@ export default function TaiKhoan() {
       setLoi('Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới.');
       return;
     }
-    if (formPass.matKhauMoi.length < 6) {
-      setLoi('Mật khẩu mới phải có ít nhất 6 ký tự.');
+    if (formPass.matKhauMoi.length < 8 || formPass.matKhauMoi.length > 72) {
+      setLoi('Mật khẩu mới cần từ 8 đến 72 ký tự.');
       return;
     }
     if (formPass.matKhauMoi !== formPass.xacNhanMatKhau) {
@@ -162,7 +172,7 @@ export default function TaiKhoan() {
 
   // Đăng xuất khỏi hệ thống
   function xuLyDangXuat() {
-    logout();
+    clearSession();
     navigate('/dang-nhap', { replace: true });
   }
 
@@ -171,7 +181,15 @@ export default function TaiKhoan() {
   const avatarUrl = layUrlAnh(formInfo.anhDaiDien || hoSo?.anhDaiDien);
 
   return (
-    <section className="page">
+    <>
+      {laKhachThue && <PublicNavbar active="workspace" />}
+      <section className={`page${laKhachThue ? ' tenant-subpage' : ''}`}>
+        {laKhachThue && (
+          <button type="button" className="tenant-subpage__back" onClick={quayLai}>
+            <ArrowLeft size={15} aria-hidden="true" />
+            <span>Quay lại</span>
+          </button>
+        )}
       <PageHeader
         title="Hồ sơ tài khoản"
         description="Quản lý thông tin cá nhân, ảnh đại diện và bảo mật mật khẩu đăng nhập."
@@ -180,9 +198,11 @@ export default function TaiKhoan() {
             <button type="button" className="button" onClick={taiHoSo} disabled={dangTai}>
               <RotateCcw size={14} /> Tải lại
             </button>
-            <button type="button" className="button button--warm" onClick={xuLyDangXuat}>
-              <LogOut size={14} /> Đăng xuất
-            </button>
+            {!laKhachThue && (
+              <button type="button" className="button button--warm" onClick={xuLyDangXuat}>
+                <LogOut size={14} /> Đăng xuất
+              </button>
+            )}
           </>
         }
       />
@@ -330,7 +350,8 @@ export default function TaiKhoan() {
                     className="field"
                     type="password"
                     required
-                    minLength={6}
+                    minLength={8}
+                    maxLength={72}
                     value={formPass.matKhauMoi}
                     onChange={(e) => setFormPass((p) => ({ ...p, matKhauMoi: e.target.value }))}
                   />
@@ -342,7 +363,8 @@ export default function TaiKhoan() {
                     className="field"
                     type="password"
                     required
-                    minLength={6}
+                    minLength={8}
+                    maxLength={72}
                     value={formPass.xacNhanMatKhau}
                     onChange={(e) =>
                       setFormPass((p) => ({ ...p, xacNhanMatKhau: e.target.value }))
@@ -361,6 +383,7 @@ export default function TaiKhoan() {
           </section>
         </div>
       </div>
-    </section>
+      </section>
+    </>
   );
 }

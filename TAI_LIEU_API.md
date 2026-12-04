@@ -5,14 +5,18 @@
 
 - Frontend: React + Vite
 - Backend: Node.js + Express.js
-- Database: MongoDB
+- Database: MongoDB Atlas (kết nối bằng Mongoose)
 - ODM: Mongoose
 - Kiểu API: RESTful API
 - Định dạng dữ liệu: JSON
 
 **Địa chỉ Backend:**
 
-`http://localhost:5000/api`
+Mặc định: `http://localhost:5000/api`. Backend đổi cổng bằng biến `PORT`;
+Frontend chọn địa chỉ API bằng `VITE_API_URL` trong `frontend/.env`.
+
+Endpoint kiểm tra dịch vụ: `GET /api/health`. Endpoint này trả mã `503` nếu
+backend chưa kết nối được cơ sở dữ liệu.
 
 ## 2. Quy ước API
 
@@ -26,7 +30,7 @@
 
 ### Quy tắc đặt tên và thiết kế endpoint
 
-- Các đường dẫn trong bảng là phần nối sau `http://localhost:5000/api`.
+- Các đường dẫn trong bảng là phần nối sau địa chỉ API gốc; mặc định là `http://localhost:5000/api`.
 - Dùng tiếng Việt không dấu, chữ thường và dấu gạch nối, ví dụ `/lich-xem`, `/tin-dang`, `/danh-gia-phong`.
 - Dùng tên tài nguyên cho đường dẫn gốc; dùng `:ma...` cho mã trong đường dẫn, ví dụ `/phong-tro/:maPhong`.
 - Dùng `GET` để đọc, `POST` để tạo, `PUT` để thay thế toàn bộ, `PATCH` để cập nhật một phần/trạng thái và `DELETE` để xóa.
@@ -35,7 +39,7 @@
 - `/phong-tro-trong` trả về phòng còn trống; `/tin-dang` trả về tin công khai đã đăng. Dùng đúng một endpoint cho mỗi mục đích, không tạo route tìm kiếm trùng lặp.
 - Mặc định endpoint quản trị cần đăng nhập và kiểm tra vai trò. Endpoint công khai chỉ trả dữ liệu tin đã đăng; dữ liệu riêng tư chỉ trả cho chủ thể hoặc người có quyền.
 - Frontend gửi JWT trong header `Authorization: Bearer <token>`. Middleware xác thực do Thành viên 3 sở hữu phải gắn tài khoản đã xác thực vào `req.user` (có `_id` và `vaiTro`) trước khi gọi API cần đăng nhập. Guard của Hùng kiểm tra vai trò `CHU_TRO` cho các API quản trị; không truyền `chuTroId` từ client để xác định quyền sở hữu.
-- Nếu bổ sung middleware xác thực, export middleware tên `xacThuc` từ `backend/middleware/xac_thuc.js` để các route Hùng sử dụng. Middleware/quyền API không được thay cho bước kiểm tra sở hữu tài nguyên trong controller.
+- Middleware `xacThuc` và `phanQuyen` hiện được export từ `backend/middleware/xac_thuc.js`; các helper quyền dùng chung được khai báo trong `backend/routes/hung_route_helpers.js`. Middleware phân quyền không thay cho bước kiểm tra quyền sở hữu tài nguyên trong controller.
 - Request và response dùng JSON, trừ upload ảnh dùng `multipart/form-data`. Response thống nhất các trường `success`, `message`, `data`; danh sách có thể thêm `meta` cho phân trang.
 
 Ví dụ response thành công:
@@ -83,12 +87,15 @@ Response danh sách giữ `data` là mảng và thêm `meta` gồm `page`, `limi
 
 | Phương thức | Đường dẫn API | Chức năng |
 |---|---|---|
-| POST | `/dang-ky` | Đăng ký tài khoản |
+| POST | `/dang-ky/gui-ma` | Gửi mã OTP xác minh email; tạo bản đăng ký chờ |
+| POST | `/dang-ky/xac-minh` | Xác minh OTP, tạo tài khoản và trả JWT |
 | POST | `/dang-nhap` | Đăng nhập |
 | GET | `/tai-khoan` | Lấy thông tin tài khoản hiện tại |
 | PUT | `/tai-khoan` | Cập nhật thông tin cá nhân |
 | PUT | `/doi-mat-khau` | Đổi mật khẩu |
 | POST | `/dang-xuat` | Đăng xuất |
+
+Đăng ký gửi lần lượt hai yêu cầu: `/dang-ky/gui-ma` nhận `hoTen`, `email`, `matKhau`, `soDienThoai`, `vaiTro`; `/dang-ky/xac-minh` nhận `email`, `maXacMinh` (6 chữ số). Tài khoản chỉ được tạo sau khi email được xác minh. Backend cần cấu hình SMTP và `EMAIL_OTP_SECRET` trong `backend/.env`.
 
 ### Hợp đồng đăng nhập và tài khoản hiện tại cho Frontend
 
@@ -115,6 +122,15 @@ Ví dụ response `POST /dang-nhap`:
 
 `GET /tai-khoan` trả cùng hồ sơ người dùng trong `data` (không trả mật khẩu). Khi tải lại trang, AuthContext dùng endpoint này để đồng bộ tên, vai trò, trạng thái và chữ avatar. Thành viên 3 sở hữu việc triển khai endpoint và bảo đảm phản hồi theo hợp đồng trên.
 
+### Cổng người thuê
+
+| Phương thức | Đường dẫn API | Chức năng |
+|---|---|---|
+| GET | `/khach-thue/cua-toi` | Lấy hồ sơ thuê gắn với tài khoản hiện tại, phòng/hợp đồng đang hiệu lực và các hóa đơn thuộc những hợp đồng của người thuê |
+| GET | `/khach-thue/hoa-don/:maHoaDon` | Lấy chi tiết hóa đơn nếu mã hóa đơn thuộc hồ sơ, hợp đồng hoặc phòng đang thuê của tài khoản |
+
+Hai endpoint này chỉ dành cho vai trò `KHACH_THUE`. Danh sách và chi tiết hóa đơn được lọc theo ID hồ sơ, hợp đồng và phòng thuộc tài khoản; truy cập hóa đơn phòng khác trả `403`. Không dùng mã phòng do client gửi lên để cấp quyền.
+
 ## 4. API QUẢN LÝ DÃY TRỌ
 
 **Phụ trách: Thành viên 2**
@@ -139,6 +155,12 @@ Ví dụ response `POST /dang-nhap`:
 | PUT | `/phong-tro/:maPhong` | Cập nhật phòng |
 | DELETE | `/phong-tro/:maPhong` | Xóa phòng |
 | GET | `/phong-tro-trong` | Lấy danh sách phòng trống |
+
+`POST /phong-tro` và `PUT /phong-tro/:maPhong` nhận trường `loaiPhong` với một trong các giá trị
+`CHUNG_CU`, `CHUNG_CU_MINI`, `GAC_XEP`, `STUDIO` hoặc chuỗi rỗng. Giao diện
+quản lý phòng yêu cầu chọn một loại; trường API vẫn để tùy chọn để tương thích
+với dữ liệu và client cũ. `GET /phong-tro-trong` là endpoint công khai, hỗ trợ
+`dayTroId`, `page`, `limit`; dữ liệu trả về có `loaiPhong` và địa chỉ dãy trọ.
 
 ## 6. API QUẢN LÝ NGƯỜI THUÊ
 
@@ -201,6 +223,9 @@ Ví dụ response `POST /dang-nhap`:
 | PATCH | `/hoa-don/:maHoaDon/thanh-toan` | Đánh dấu đã thanh toán |
 | GET | `/hoa-don/phong/:maPhong` | Lấy hóa đơn theo phòng |
 
+Các alias hiện có: `POST /hoa-don` tương đương `POST /hoa-don/tao-moi`;
+`PATCH /hoa-don/:maHoaDon` tương đương `PATCH /hoa-don/:maHoaDon/thanh-toan`.
+
 ## 11. API THỐNG KÊ DASHBOARD
 
 **Phụ trách: Thành viên 1 (Hùng)**
@@ -239,10 +264,12 @@ Ví dụ response `POST /dang-nhap`:
 |---|---|---|
 | GET | `/lich-xem` | Lấy lịch hẹn theo tài khoản; hỗ trợ lọc `tu-ngay`, `den-ngay`, `trang-thai` |
 | GET | `/lich-xem/:maLichXem` | Xem chi tiết lịch hẹn |
-| POST | `/lich-xem` | Người thuê gửi yêu cầu xem một tin/phòng vào thời gian mong muốn |
+| POST | `/lich-xem` | Khách đã đăng nhập hoặc khách chưa đăng nhập gửi yêu cầu xem một tin/phòng; khách vãng lai cần cung cấp họ tên và số điện thoại |
 | PATCH | `/lich-xem/:maLichXem/duyet` | Chủ trọ duyệt lịch hẹn |
 | PATCH | `/lich-xem/:maLichXem/doi-lich` | Đề xuất/cập nhật thời gian xem phòng |
 | PATCH | `/lich-xem/:maLichXem/huy` | Người đặt hoặc chủ trọ hủy lịch |
+
+Chỉ thao tác `POST /lich-xem` hỗ trợ khách chưa đăng nhập. Danh sách, chi tiết và các thao tác duyệt/đổi/hủy vẫn yêu cầu tài khoản; yêu cầu của khách vãng lai chỉ hiển thị cho chủ trọ sở hữu phòng.
 
 ## 15. API TIN ĐĂNG PHÒNG
 
@@ -250,12 +277,17 @@ Ví dụ response `POST /dang-nhap`:
 
 | Phương thức | Đường dẫn API | Chức năng |
 |---|---|---|
-| GET | `/tin-dang` | Tìm tin đã đăng; hỗ trợ `tu-khoa`, `tinh`, `quan`, `gia-tu`, `gia-den`, `dien-tich-tu`, `dien-tich-den`, `lat`, `lng`, `ban-kinh-km`, `page`, `limit`, `sap-xep` |
+| GET | `/tin-dang` | Tìm tin; hỗ trợ `tu-khoa`, `tinh`, `quan`, `gia-tu`, `gia-den`, `dien-tich-tu`, `dien-tich-den`, `lat`, `lng`, `ban-kinh-km`, `page`, `limit`, `sap-xep`; chủ tin đã đăng nhập có thể dùng thêm `cua-toi=true`, `trangThai` |
 | GET | `/tin-dang/:maTinDang` | Xem chi tiết tin công khai |
 | POST | `/tin-dang` | Chủ trọ tạo tin gắn với phòng và ảnh đã tải lên |
 | PUT | `/tin-dang/:maTinDang` | Chủ tin cập nhật nội dung tin |
 | PATCH | `/tin-dang/:maTinDang/trang-thai` | Đăng hoặc ẩn tin |
 | DELETE | `/tin-dang/:maTinDang` | Xóa tin do chủ tin sở hữu |
+
+Tin đăng tham chiếu `phongTroId`; loại phòng lấy từ `phongTroId.loaiPhong`,
+địa chỉ phường/xã lấy từ `dayTroId.diaChi.phuongXa`. Trang Tìm phòng hiện lọc
+loại phòng và phường/xã ở phía trình duyệt sau khi tải danh sách; hai tiêu chí
+này chưa phải query parameter của `GET /tin-dang`.
 
 Landing page dùng danh sách tin nổi bật từ `GET /tin-dang` và nội dung mới từ `GET /bai-viet`; không cần tạo endpoint riêng `/trang-chu`.
 
@@ -265,12 +297,16 @@ Landing page dùng danh sách tin nổi bật từ `GET /tin-dang` và nội dun
 
 | Phương thức | Đường dẫn API | Chức năng |
 |---|---|---|
-| GET | `/ho-so-o-ghep` | Tìm hồ sơ công khai; hỗ trợ lọc khu vực, ngân sách, thời gian chuyển vào và tọa độ bản đồ |
+| GET | `/ho-so-o-ghep` | Tìm hồ sơ công khai; API hỗ trợ `khuVuc`, `gioiTinh`, `giaToiDa`, `thoiGianChuyenVao`, `page`, `limit` |
 | GET | `/ho-so-o-ghep/cua-toi` | Lấy hồ sơ ở ghép của tài khoản hiện tại |
 | GET | `/ho-so-o-ghep/:maHoSo` | Xem hồ sơ công khai theo mã (khai báo sau route `/cua-toi`) |
 | POST | `/ho-so-o-ghep` | Tạo hồ sơ tìm người ở ghép |
 | PUT | `/ho-so-o-ghep/cua-toi` | Cập nhật hồ sơ của tài khoản hiện tại |
 | DELETE | `/ho-so-o-ghep/cua-toi` | Gỡ hồ sơ của tài khoản hiện tại khỏi kết quả tìm kiếm |
+
+Hồ sơ có trường `loaiPhong` với các giá trị giống trường loại phòng của phòng
+trọ. Trang Tìm bạn ở ghép hiện lọc tỉnh/thành, phường/xã và loại phòng phía
+trình duyệt; các tiêu chí này chưa được gửi làm query parameter cho API.
 
 ## 17. API BẢNG TIN VÀ ĐÁNH GIÁ PHÒNG
 
@@ -281,6 +317,7 @@ Landing page dùng danh sách tin nổi bật từ `GET /tin-dang` và nội dun
 | Phương thức | Đường dẫn API | Chức năng |
 |---|---|---|
 | GET | `/bai-viet` | Lấy danh sách bài viết/tin sự kiện; hỗ trợ `page`, `limit`, `tu-khoa` |
+| GET | `/bai-viet/cua-toi` | Lấy bài viết của tài khoản đang đăng nhập |
 | GET | `/bai-viet/:maBaiViet` | Xem chi tiết bài viết |
 | POST | `/bai-viet` | Tạo bài viết theo quyền được cấp |
 | PUT | `/bai-viet/:maBaiViet` | Cập nhật bài viết do tài khoản sở hữu/quản trị |
@@ -291,6 +328,7 @@ Landing page dùng danh sách tin nổi bật từ `GET /tin-dang` và nội dun
 | Phương thức | Đường dẫn API | Chức năng |
 |---|---|---|
 | GET | `/danh-gia-phong?ma-phong=...` | Lấy danh sách đánh giá của một phòng |
+| GET | `/danh-gia-phong/quan-ly` | Chủ trọ xem đánh giá thuộc các phòng mình quản lý |
 | GET | `/danh-gia-phong/:maDanhGia` | Xem chi tiết đánh giá |
 | POST | `/danh-gia-phong` | Tạo đánh giá cho phòng |
 | PUT | `/danh-gia-phong/:maDanhGia` | Cập nhật đánh giá của chính người viết |

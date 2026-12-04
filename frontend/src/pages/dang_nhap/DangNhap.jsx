@@ -1,7 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { useAuth } from '../../contexts/AuthContext.jsx';
-import { dangNhapApi, dangKyApi } from '../../services/tai_khoan_service.js';
+import { useAuth } from '../../contexts/useAuth.js';
+import {
+  dangNhapApi,
+  guiMaDangKyApi,
+  xacMinhDangKyApi,
+} from '../../services/tai_khoan_service.js';
 
 import logoNgoiNha from '../../assets/icons/logo-ngoi-nha.svg';
 import iconEmail from '../../assets/icons/icon-email.svg';
@@ -40,6 +44,9 @@ export default function DangNhap() {
   const [hienMatKhau, setHienMatKhau] = useState(false);
   const [dangGui, setDangGui] = useState(false); // khóa nút submit khi đang gọi API
   const [loi, setLoi] = useState(''); // lưu thông báo lỗi hiển thị lên form
+  const [thongBao, setThongBao] = useState('');
+  const [buocXacMinh, setBuocXacMinh] = useState(false);
+  const [maXacMinh, setMaXacMinh] = useState('');
 
   // lưu dữ liệu ô nhập liệu
   const [form, setForm] = useState({
@@ -64,12 +71,16 @@ export default function DangNhap() {
     const { name, value } = e.target;
     setForm((prev) => ({ ...prev, [name]: value }));
     if (loi) setLoi('');
+    if (thongBao) setThongBao('');
   };
 
   // chuyển đổi qua lại giữa tab Đăng nhập và Đăng ký
   const chuyenCheDo = () => {
     setLaDangKy((prev) => !prev);
     setLoi('');
+    setThongBao('');
+    setBuocXacMinh(false);
+    setMaXacMinh('');
     setHienMatKhau(false);
   };
 
@@ -77,11 +88,19 @@ export default function DangNhap() {
   const kiemTraHopLe = () => {
     if (!form.email.trim()) return 'Vui lòng nhập email.';
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) return 'Email không đúng định dạng.';
+
+    if (laDangKy && buocXacMinh) {
+      if (!/^\d{6}$/.test(maXacMinh)) return 'Vui lòng nhập mã xác minh gồm 6 chữ số.';
+      return '';
+    }
+
     if (!form.matKhau) return 'Vui lòng nhập mật khẩu.';
     if (form.matKhau.length < 6) return 'Mật khẩu phải có ít nhất 6 ký tự.';
 
     // Các ràng buộc bổ sung riêng cho chế độ Đăng ký
     if (laDangKy) {
+      if (form.matKhau.length < 8) return 'Mật khẩu đăng ký cần ít nhất 8 ký tự.';
+      if (form.matKhau.length > 72) return 'Mật khẩu đăng ký tối đa 72 ký tự.';
       if (!form.hoTen.trim()) return 'Vui lòng nhập họ và tên.';
       if (!form.soDienThoai.trim()) return 'Vui lòng nhập số điện thoại.';
       if (!/^(0|\+84)[0-9]{9,10}$/.test(form.soDienThoai.trim())) {
@@ -105,16 +124,26 @@ export default function DangNhap() {
 
     setDangGui(true);
     setLoi('');
+    setThongBao('');
 
     try {
-      // gọi API tương ứng theo chế độ hiện tại
+      if (laDangKy && !buocXacMinh) {
+        const response = await guiMaDangKyApi({
+          hoTen: form.hoTen.trim(),
+          email: form.email.trim(),
+          soDienThoai: form.soDienThoai.trim(),
+          matKhau: form.matKhau,
+          vaiTro: form.vaiTro,
+        });
+        setBuocXacMinh(true);
+        setThongBao(response.message || 'Mã xác minh đã được gửi tới email của bạn.');
+        return;
+      }
+
       const response = laDangKy
-        ? await dangKyApi({
-            hoTen: form.hoTen.trim(),
+        ? await xacMinhDangKyApi({
             email: form.email.trim(),
-            soDienThoai: form.soDienThoai.trim(),
-            matKhau: form.matKhau,
-            vaiTro: form.vaiTro,
+            maXacMinh,
           })
         : await dangNhapApi({
             email: form.email.trim(),
@@ -131,6 +160,28 @@ export default function DangNhap() {
       navigate(trangDich, { replace: true });
     } catch (error) {
       setLoi(error.message || 'Thao tác thất bại, vui lòng thử lại.');
+    } finally {
+      setDangGui(false);
+    }
+  };
+
+  const xuLyGuiLaiMa = async () => {
+    setDangGui(true);
+    setLoi('');
+    setThongBao('');
+
+    try {
+      const response = await guiMaDangKyApi({
+        hoTen: form.hoTen.trim(),
+        email: form.email.trim(),
+        soDienThoai: form.soDienThoai.trim(),
+        matKhau: form.matKhau,
+        vaiTro: form.vaiTro,
+      });
+      setThongBao(response.message || 'Đã gửi lại mã xác minh.');
+      setMaXacMinh('');
+    } catch (error) {
+      setLoi(error.message || 'Chưa gửi lại được mã xác minh.');
     } finally {
       setDangGui(false);
     }
@@ -179,16 +230,21 @@ export default function DangNhap() {
           <div className="auth-header">
             <h1 className="auth-title">{laDangKy ? 'Đăng ký' : 'Đăng nhập'}</h1>
             <p className="auth-subtitle">
-              {laDangKy ? 'Tạo tài khoản mới để bắt đầu' : 'Vui lòng đăng nhập để tiếp tục'}
+              {laDangKy
+                ? buocXacMinh
+                  ? 'Nhập mã 6 chữ số được gửi tới email của bạn'
+                  : 'Tạo tài khoản mới để bắt đầu'
+                : 'Vui lòng đăng nhập để tiếp tục'}
             </p>
           </div>
 
           {/* Hiển thị thông báo lỗi validate hoặc lỗi từ API */}
           {loi && <div className="auth-error">{loi}</div>}
+          {thongBao && <div className="auth-success" role="status">{thongBao}</div>}
 
           <form className="auth-form" onSubmit={xuLySubmit} noValidate>
             {/* Các trường chỉ hiển thị khi ở chế độ Đăng ký */}
-            {laDangKy && (
+            {laDangKy && !buocXacMinh && (
               <>
                 <div className="auth-input-group">
                   <span className="auth-input-icon">
@@ -236,48 +292,53 @@ export default function DangNhap() {
                 placeholder="Email"
                 value={form.email}
                 onChange={xuLyThayDoi}
+                readOnly={laDangKy && buocXacMinh}
               />
             </div>
 
             {/* Ô nhập Mật khẩu kèm nút bật/tắt hiển thị */}
-            <div className="auth-input-group">
-              <span className="auth-input-icon">
-                <img src={iconKhoa} alt="" width="18" height="18" />
-              </span>
-              <input
-                type={hienMatKhau ? 'text' : 'password'}
-                name="matKhau"
-                className="auth-input"
-                placeholder="Mật khẩu"
-                value={form.matKhau}
-                onChange={xuLyThayDoi}
-              />
-              <button
-                type="button"
-                className="auth-eye-btn"
-                onClick={() => setHienMatKhau((prev) => !prev)}
-                aria-label="Hiện hoặc ẩn mật khẩu"
-              >
-                {hienMatKhau ? (
-                  <svg width="20" height="20" viewBox="0 0 38 38" fill="none">
-                    <path d="M1 19C10 3 28 3 37 19C28 35 10 35 1 19Z" fill="#071A95" />
-                    <path
-                      d="M19 27C23.4183 27 27 23.4183 27 19C27 14.5817 23.4183 11 19 11C14.5817 11 11 14.5817 11 19C11 23.4183 14.5817 27 19 27Z"
-                      fill="white"
-                    />
-                    <path
-                      d="M19 23C21.2091 23 23 21.2091 23 19C23 16.7909 21.2091 15 19 15C16.7909 15 15 16.7909 15 19C15 21.2091 16.7909 23 19 23Z"
-                      fill="#071A95"
-                    />
-                  </svg>
-                ) : (
-                  <img src={iconAnMatKhau} alt="" width="20" height="20" />
-                )}
-              </button>
-            </div>
+            {(!laDangKy || !buocXacMinh) && (
+              <div className="auth-input-group">
+                <span className="auth-input-icon">
+                  <img src={iconKhoa} alt="" width="18" height="18" />
+                </span>
+                <input
+                  type={hienMatKhau ? 'text' : 'password'}
+                  name="matKhau"
+                  className="auth-input"
+                  placeholder="Mật khẩu"
+                  minLength={laDangKy ? 8 : 1}
+                  maxLength={72}
+                  value={form.matKhau}
+                  onChange={xuLyThayDoi}
+                />
+                <button
+                  type="button"
+                  className="auth-eye-btn"
+                  onClick={() => setHienMatKhau((prev) => !prev)}
+                  aria-label="Hiện hoặc ẩn mật khẩu"
+                >
+                  {hienMatKhau ? (
+                    <svg width="20" height="20" viewBox="0 0 38 38" fill="none">
+                      <path d="M1 19C10 3 28 3 37 19C28 35 10 35 1 19Z" fill="#071A95" />
+                      <path
+                        d="M19 27C23.4183 27 27 23.4183 27 19C27 14.5817 23.4183 11 19 11C14.5817 11 11 14.5817 11 19C11 23.4183 14.5817 27 19 27Z"
+                        fill="white"
+                      />
+                      <path
+                        d="M19 23C21.2091 23 23 21.2091 23 19C23 16.7909 21.2091 15 19 15C16.7909 15 15 16.7909 15 19C15 21.2091 16.7909 23 19 23Z"
+                        fill="#071A95"
+                      />
+                    </svg>
+                  ) : (
+                    <img src={iconAnMatKhau} alt="" width="20" height="20" />
+                  )}
+                </button>
+              </div>
+            )}
 
             {/* Xác nhận mật khẩu & chọn vai trò tài khoản khi Đăng ký */}
-            {laDangKy && (
+            {laDangKy && !buocXacMinh && (
               <>
                 <div className="auth-input-group">
                   <span className="auth-input-icon">
@@ -320,9 +381,59 @@ export default function DangNhap() {
               </>
             )}
 
+            {laDangKy && buocXacMinh && (
+              <>
+                <div className="auth-input-group">
+                  <span className="auth-input-icon">
+                    <img src={iconKhoa} alt="" width="18" height="18" />
+                  </span>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    name="maXacMinh"
+                    className="auth-input"
+                    placeholder="Mã xác minh 6 chữ số"
+                    value={maXacMinh}
+                    maxLength={6}
+                    onChange={(e) => {
+                      setMaXacMinh(e.target.value.replace(/\D/g, '').slice(0, 6));
+                      setLoi('');
+                    }}
+                  />
+                </div>
+                <div className="auth-otp-actions">
+                  <button type="button" className="auth-text-btn" onClick={xuLyGuiLaiMa} disabled={dangGui}>
+                    Gửi lại mã
+                  </button>
+                  <button
+                    type="button"
+                    className="auth-text-btn"
+                    onClick={() => {
+                      setBuocXacMinh(false);
+                      setMaXacMinh('');
+                      setLoi('');
+                      setThongBao('');
+                    }}
+                    disabled={dangGui}
+                  >
+                    Sửa thông tin
+                  </button>
+                </div>
+              </>
+            )}
+
             {/* Nút gửi biểu mẫu */}
             <button type="submit" className="auth-submit-btn" disabled={dangGui}>
-              <span>{dangGui ? 'Đang xử lý...' : laDangKy ? 'Đăng ký' : 'Đăng nhập'}</span>
+              <span>
+                {dangGui
+                  ? 'Đang xử lý...'
+                  : laDangKy
+                    ? buocXacMinh
+                      ? 'Xác minh và tạo tài khoản'
+                      : 'Gửi mã xác minh'
+                    : 'Đăng nhập'}
+              </span>
               {!dangGui && <img src={iconMuiTen} alt="" width="18" height="18" />}
             </button>
           </form>

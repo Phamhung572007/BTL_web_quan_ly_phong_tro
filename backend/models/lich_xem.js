@@ -14,7 +14,9 @@ const lichXemSchema = new Schema({
   phongTroId: { type: Schema.Types.ObjectId, ref: 'PhongTro', required: true },
   dayTroId: { type: Schema.Types.ObjectId, ref: 'DayTro', required: true },
   chuTroId: { type: Schema.Types.ObjectId, ref: 'NguoiDung', required: true },
-  nguoiDatId: { type: Schema.Types.ObjectId, ref: 'NguoiDung', required: true },
+  nguoiDatId: { type: Schema.Types.ObjectId, ref: 'NguoiDung', default: null },
+  hoTenKhach: { type: String, trim: true, maxlength: 120, default: '' },
+  soDienThoaiKhach: { type: String, trim: true, maxlength: 20, default: '' },
   nguoiThueId: { type: Schema.Types.ObjectId, ref: 'NguoiThue', default: null },
   thoiGianMongMuon: { type: Date, required: true },
   thoiGianDaDuyet: { type: Date, default: null },
@@ -34,6 +36,9 @@ const lichXemSchema = new Schema({
 });
 
 lichXemSchema.pre('validate', function kiemTraThoiGian() {
+  if (!this.nguoiDatId && (!this.hoTenKhach || !this.soDienThoaiKhach)) {
+    this.invalidate('hoTenKhach', 'Khách chưa đăng nhập cần cung cấp họ tên và số điện thoại.');
+  }
   if (this.isNew && this.thoiGianMongMuon && this.thoiGianMongMuon < new Date()) {
     this.invalidate('thoiGianMongMuon', 'Thời gian xem phòng phải ở hiện tại hoặc tương lai.');
   }

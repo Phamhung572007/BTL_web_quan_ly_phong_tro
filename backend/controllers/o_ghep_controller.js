@@ -1,17 +1,33 @@
 const HoSoOGhep = require('../models/ho_so_o_ghep');
 const { guiThanhCong, guiThatBai } = require('../utils/phan_hoi_api');
 
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+const truongDuocPhep = [
+  'tieuDe', 'khuVucMongMuon', 'loaiPhong', 'giaMongMuon', 'thoiGianChuyenVao',
+  'gioiTinhYeuCau', 'moTaBanThan', 'thoiQuenSinhHoat',
+  'soDienThoaiLienHe', 'toaDo', 'trangThai',
+];
+
+function layDuLieuDuocPhep(body) {
+  return Object.fromEntries(truongDuocPhep
+    .filter((key) => Object.prototype.hasOwnProperty.call(body, key))
+    .map((key) => [key, body[key]]));
+}
+
 // GET /api/ho-so-o-ghep
 const layDanhSachOGhep = async (req, res, next) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
-    const limit = Math.max(1, Number(req.query.limit) || 20);
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
     const skip = (page - 1) * limit;
 
     const { khuVuc, gioiTinh, giaToiDa, thoiGianChuyenVao } = req.query;
     const boLoc = { trangThai: 'dang_tim' };
 
-    if (khuVuc) boLoc.khuVucMongMuon = { $regex: khuVuc, $options: 'i' };
+    if (khuVuc) boLoc.khuVucMongMuon = { $regex: escapeRegex(khuVuc), $options: 'i' };
     if (gioiTinh && gioiTinh !== 'khong_yeu_cau') boLoc.gioiTinhYeuCau = gioiTinh;
     if (giaToiDa) boLoc.giaMongMuon = { $lte: Number(giaToiDa) };
     if (thoiGianChuyenVao) boLoc.thoiGianChuyenVao = { $lte: new Date(thoiGianChuyenVao) };
@@ -62,7 +78,7 @@ const layHoSoCuaToi = async (req, res, next) => {
 // GET /api/ho-so-o-ghep/:maHoSo
 const layChiTietHoSoOGhep = async (req, res, next) => {
   try {
-    const hoSo = await HoSoOGhep.findById(req.params.maHoSo)
+    const hoSo = await HoSoOGhep.findOne({ _id: req.params.maHoSo, trangThai: 'dang_tim' })
       .populate('nguoiDangId', 'hoTen soDienThoai anhDaiDien')
       .populate('phongId');
 
@@ -85,8 +101,7 @@ const layChiTietHoSoOGhep = async (req, res, next) => {
 // POST /api/ho-so-o-ghep
 const taoHoSoOGhep = async (req, res, next) => {
   try {
-    const duLieu = { ...req.body };
-    delete duLieu.nguoiDangId;
+    const duLieu = layDuLieuDuocPhep(req.body);
 
     const hoSoMoi = await HoSoOGhep.create({
       ...duLieu,
@@ -106,8 +121,7 @@ const taoHoSoOGhep = async (req, res, next) => {
 // PUT /api/ho-so-o-ghep/cua-toi
 const capNhatHoSoCuaToi = async (req, res, next) => {
   try {
-    const duLieu = { ...req.body };
-    delete duLieu.nguoiDangId;
+    const duLieu = layDuLieuDuocPhep(req.body);
 
     const hoSo = await HoSoOGhep.findOneAndUpdate(
       { nguoiDangId: req.user._id },

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { FileText, Pencil, Plus, RotateCcw, Send, Trash2, X } from 'lucide-react'
 import api from '../../services/api.js'
 import { EmptyState, LoadingRows, Notice, PageHeader, SavingLabel, Status } from '../../components/WorkspaceUI.jsx'
@@ -17,13 +17,13 @@ export default function BangTin() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true); setError('')
     try { const response = await api.get('/bai-viet/cua-toi?limit=100'); setItems(response.data || []) }
     catch (loadError) { setError(errorMessage(loadError, 'Không thể tải bài viết.')) }
     finally { setLoading(false) }
-  }
-  useEffect(() => { load() }, [])
+  }, [])
+  useEffect(() => { const timer = window.setTimeout(() => { void load() }, 0); return () => window.clearTimeout(timer) }, [load])
   function start(item) { setEditingId(item?._id || ''); setForm(toForm(item)); setOpen(true); setError(''); setSuccess('') }
   function setField(key,value) { setForm((current) => ({ ...current,[key]:value })) }
   async function save(event) {

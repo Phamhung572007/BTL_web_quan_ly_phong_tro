@@ -5,6 +5,7 @@ const { body, param, kiemTraDuLieu, yeuCauChuTro, yeuCauDangNhap } = require('./
 const router = express.Router();
 router.get('/', c.layDanhSach);
 router.get('/cua-toi', yeuCauDangNhap, c.layCuaToi);
+router.get('/nguoi-thue', yeuCauDangNhap, c.layDanhSachNguoiThue);
 router.get('/:maBaiViet', c.layChiTiet);
 router.post('/', yeuCauChuTro, [
   body('tieuDe').trim().isLength({ min: 5, max: 180 }).withMessage('Tiêu đề cần từ 5 đến 180 ký tự.'),

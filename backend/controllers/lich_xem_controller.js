@@ -1,5 +1,6 @@
-const mongoose = require('mongoose');
 const LichXem = require('../models/lich_xem');
+const PhongTro = require('../models/phong_tro');
+const TinDangPhong = require('../models/tin_dang_phong');
 const { guiThanhCong, taoMetaPhanTrang } = require('../utils/phan_hoi_api');
 const { layPhanTrang } = require('../utils/phan_trang');
 const { doiObjectId, layPhongMap } = require('../utils/du_lieu_phong');
@@ -23,7 +24,11 @@ async function baoVeLich(req, item) {
 
 async function ganPhong(items) {
   const phongMap = await layPhongMap(items.map((item) => item.phongTroId));
-  return items.map((item) => ({ ...item, phong: phongMap.get(String(item.phongTroId)) || null }));
+  return items.map((item) => ({
+    ...item,
+    phong: phongMap.get(String(item.phongTroId)) || null,
+    nguoiDat: item.nguoiDatId && typeof item.nguoiDatId === 'object' ? item.nguoiDatId : null,
+  }));
 }
 
 async function layDanhSach(req, res) {
@@ -41,7 +46,7 @@ async function layDanhSach(req, res) {
     if (denNgay) filter.thoiGianMongMuon.$lte = new Date(denNgay);
   }
   const [items, total] = await Promise.all([
-    LichXem.find(filter).sort({ thoiGianMongMuon: 1 }).skip(skip).limit(limit).lean(),
+    LichXem.find(filter).populate('nguoiDatId', 'hoTen email soDienThoai').sort({ thoiGianMongMuon: 1 }).skip(skip).limit(limit).lean(),
     LichXem.countDocuments(filter),
   ]);
   return guiThanhCong(res, {
@@ -52,7 +57,7 @@ async function layDanhSach(req, res) {
 }
 
 async function layChiTiet(req, res) {
-  const item = await LichXem.findById(req.params.maLichXem).lean();
+  const item = await LichXem.findById(req.params.maLichXem).populate('nguoiDatId', 'hoTen email soDienThoai').lean();
   await baoVeLich(req, item);
   const [ketQua] = await ganPhong([item]);
   return guiThanhCong(res, { message: 'Đã tải lịch xem phòng.', data: ketQua });
@@ -61,37 +66,39 @@ async function layChiTiet(req, res) {
 async function taoMoi(req, res) {
   const phongTroId = doiObjectId(req.body.phongTroId);
   if (!phongTroId) throw taoLoiHttp(400, 'Mã phòng không hợp lệ.');
-  const phong = await mongoose.connection.collection('phongtros').findOne({
-    _id: phongTroId,
-    tinhTrang: 'TRONG',
-    daXoaLuc: null,
-  });
+  const phong = await PhongTro.findOne({ _id: phongTroId, trangThai: 'TRONG' }).lean();
   if (!phong) throw taoLoiHttp(404, 'Không tìm thấy phòng trống có thể đặt lịch xem.');
   if (req.body.tinDangId) {
-    const tin = await mongoose.connection.collection('tindangphongs').findOne({
-      _id: doiObjectId(req.body.tinDangId), phongTroId, trangThai: 'DA_DANG',
-    });
+    const tin = await TinDangPhong.findOne({
+      _id: doiObjectId(req.body.tinDangId), phongTroId, trangThai: 'DANG_HIEN_THI',
+    }).select('_id').lean();
     if (!tin) throw taoLoiHttp(400, 'Tin đăng không hợp lệ hoặc không còn được đăng.');
   }
   const thoiGianMongMuon = new Date(req.body.thoiGianMongMuon);
   if (Number.isNaN(thoiGianMongMuon.getTime()) || thoiGianMongMuon <= new Date()) {
     throw taoLoiHttp(400, 'Thời gian xem phòng phải ở tương lai.');
   }
-  const nguoiDungId = layNguoiDungId(req);
+  const nguoiDungId = layNguoiDungId(req) || null;
+  const hoTenKhach = String(req.body.hoTenKhach || req.user?.hoTen || '').trim();
+  const soDienThoaiKhach = String(req.body.soDienThoaiKhach || req.user?.soDienThoai || '').trim();
+  if (!nguoiDungId && (!hoTenKhach || !soDienThoaiKhach)) {
+    throw taoLoiHttp(400, 'Vui lòng cung cấp họ tên và số điện thoại để chủ trọ liên hệ.');
+  }
   const item = await LichXem.create({
     tinDangId: req.body.tinDangId || null,
     phongTroId,
     dayTroId: phong.dayTroId,
     chuTroId: phong.chuTroId,
     nguoiDatId: nguoiDungId,
-    nguoiThueId: req.body.nguoiThueId || null,
+    hoTenKhach,
+    soDienThoaiKhach,
     thoiGianMongMuon,
     ghiChuNguoiDat: req.body.ghiChuNguoiDat || '',
   });
   await guiThongBao({
     nguoiNhanIds: [phong.chuTroId], nguoiGuiId: nguoiDungId, loaiThongBao: 'LICH_XEM',
     tieuDe: 'Có yêu cầu xem phòng mới',
-    noiDung: `Khách đã gửi yêu cầu xem phòng ${phong.soPhong || phong.tenPhong || ''}.`,
+    noiDung: `${hoTenKhach || 'Khách'} (${soDienThoaiKhach}) đã gửi yêu cầu xem phòng ${phong.soPhong || phong.tenPhong || ''}.`,
     duongDan: '/lich-xem', doiTuongModel: 'LichXem', doiTuongId: item._id,
   });
   return guiThanhCong(res, { statusCode: 201, message: 'Đã gửi yêu cầu xem phòng.', data: item });

@@ -47,42 +47,7 @@
   flex-shrink: 0;
 }
 
-/* Thanh bộ lọc tìm bạn ở ghép */
-.og-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 15px;
-  background-color: #ffffff;
-  border: 1px solid #e3eaf3;
-  border-radius: 8px;
-  margin-bottom: 16px;
-}
-
-.og-search-box {
-  position: relative;
-  flex: 1 1 240px;
-  min-width: 200px;
-  display: flex;
-  align-items: center;
-}
-
-.og-search-icon {
-  position: absolute;
-  left: 10px;
-  color: #8b98aa;
-  pointer-events: none;
-}
-
-.og-search-input {
-  width: 100%;
-  padding-left: 32px !important;
-}
-
-.og-filter-select {
-  min-width: 165px;
-}
+.og-map-wrap { padding: 16px; }
 
 /* Lưới thẻ hồ sơ ở ghép */
 .og-grid {

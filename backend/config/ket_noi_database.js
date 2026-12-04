@@ -2,7 +2,10 @@ const path = require('node:path');
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 
-dotenv.config({ path: path.resolve(__dirname, '../.env') });
+// Vercel cung cấp biến môi trường qua cấu hình Project; chỉ đọc .env khi chạy local.
+if (!process.env.VERCEL) {
+  dotenv.config({ path: path.resolve(__dirname, '../.env') });
+}
 
 let ketNoiDangChay = null;
 

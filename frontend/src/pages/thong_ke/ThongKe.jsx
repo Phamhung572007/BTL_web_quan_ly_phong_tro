@@ -131,7 +131,7 @@ export default function ThongKe() {
     if (failure) setError(errorMessage(failure.reason,'Không thể tải một phần dữ liệu thống kê.'))
     setLoading(false)
   },[year])
-  useEffect(() => { load() },[load])
+  useEffect(() => { const timer = window.setTimeout(() => { void load() }, 0); return () => window.clearTimeout(timer) },[load])
 
   const occupancy = useMemo(() => summary?.tongSoPhong ? Math.round((summary.phongDangThue / summary.tongSoPhong) * 100) : 0,[summary])
   const buildings = useMemo(() => {

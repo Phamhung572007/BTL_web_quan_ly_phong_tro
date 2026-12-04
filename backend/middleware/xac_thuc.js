@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const NguoiDung = require('../models/nguoi_dung');
 const { guiThatBai } = require('../utils/phan_hoi_api');
+const { layJwtSecret } = require('../utils/jwt_secret');
 
 const xacThuc = async (req, res, next) => {
   try {
@@ -15,7 +16,7 @@ const xacThuc = async (req, res, next) => {
     const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(
       token,
-      process.env.JWT_SECRET || 'secret_key_quan_ly_nha_tro_2026'
+      layJwtSecret()
     );
 
     const nguoiDung = await NguoiDung.findById(decoded.id).select('-matKhau');

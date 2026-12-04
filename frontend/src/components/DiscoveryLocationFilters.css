@@ -1,0 +1,22 @@
+.discovery-location-field {
+  position: relative;
+}
+
+.discovery-location-field > svg {
+  position: absolute;
+  top: 29px;
+  left: 11px;
+  color: #7185a1;
+  pointer-events: none;
+}
+
+.discovery-location-field .select {
+  padding-left: 34px;
+}
+
+.discovery-location-error {
+  grid-column: 1 / -1;
+  margin: -5px 0 0;
+  color: #a96710;
+  font-size: 10px;
+}

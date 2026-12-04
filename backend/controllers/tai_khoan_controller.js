@@ -42,6 +42,9 @@ const doiMatKhau = async (req, res, next) => {
     if (!matKhauCu || !matKhauMoi) {
       return guiThatBai(res, { statusCode: 400, message: 'Vui lòng nhập đầy đủ mật khẩu cũ và mới.' });
     }
+    if (String(matKhauMoi).length < 8 || Buffer.byteLength(String(matKhauMoi), 'utf8') > 72) {
+      return guiThatBai(res, { statusCode: 400, message: 'Mật khẩu mới cần từ 8 ký tự và tối đa 72 byte.' });
+    }
 
     const nguoiDung = await NguoiDung.findById(req.user._id);
     const khop = await bcrypt.compare(matKhauCu, nguoiDung.matKhau);

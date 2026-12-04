@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Calendar,
   MapPin,
+  Map,
+  List,
   Pencil,
   Phone,
   Plus,
@@ -15,7 +17,10 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext.jsx';
+import { useAuth } from '../../contexts/useAuth.js';
+import PublicNavbar from '../../components/PublicNavbar.jsx';
+import DiscoveryHeader from '../../components/DiscoveryHeader.jsx';
+import DiscoveryLocationFilters from '../../components/DiscoveryLocationFilters.jsx';
 import {
   layDanhSachOGhepApi,
   layHoSoOGhepCuaToiApi,
@@ -27,19 +32,80 @@ import {
   EmptyState,
   LoadingRows,
   Notice,
-  PageHeader,
   SavingLabel,
   Status,
 } from '../../components/WorkspaceUI.jsx';
 import { errorMessage, formatDate, formatMoney, idOf } from '../../utils/format.js';
+import useDebounce from '../../hooks/useDebounce.js';
 import './OGhep.css';
+import '../../components/DiscoveryFilters.css';
+
+const MapView = lazy(() => import('../../components/MapView.jsx'));
+
+function chuanHoaDiaDiem(value) {
+  return String(value || '')
+    .toLowerCase()
+    .replaceAll('đ', 'd')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\b(tinh|thanh pho|phuong|xa|dac khu|quan|huyen|thi xa|thi tran)\b/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function hoSoKhongGianPhuHop(item, tinhThanh, phuongXa) {
+  const tinhTrongHoSo = chuanHoaDiaDiem(item.tinhThanh || item.khuVuc?.tinhThanh);
+  const diaChiText = chuanHoaDiaDiem([
+    item.khuVucMongMuon,
+    item.phuongXa,
+    item.tinhThanh,
+    typeof item.khuVuc === 'string' ? item.khuVuc : '',
+  ].filter(Boolean).join(' '));
+  const tinhCanTim = chuanHoaDiaDiem(tinhThanh);
+  const phuongCanTim = chuanHoaDiaDiem(phuongXa);
+
+  if (tinhCanTim && tinhTrongHoSo && tinhTrongHoSo !== tinhCanTim) return false;
+  if (tinhCanTim && !tinhTrongHoSo && !phuongCanTim && !diaChiText.includes(tinhCanTim)) return false;
+  if (phuongCanTim && !diaChiText.includes(phuongCanTim)) return false;
+  return true;
+}
+
+function loaiPhongCuaHoSo(item) {
+  const vanBan = [
+    item.loaiPhong,
+    item.phongId?.loaiPhong,
+    item.tieuDe,
+    item.moTaBanThan,
+  ]
+    .filter(Boolean)
+    .map((giaTri) => String(giaTri).toLowerCase().replaceAll('đ', 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
+    .join(' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+  if (vanBan.includes('chung cu mini') || vanBan.includes('can ho mini') || vanBan.includes('ccmn')) return 'CHUNG_CU_MINI';
+  if (vanBan.includes('gac xep') || vanBan.includes('gac lung') || vanBan.includes('mezzanine')) return 'GAC_XEP';
+  if (vanBan.includes('studio')) return 'STUDIO';
+  if (vanBan.includes('chung cu') || vanBan.includes('can ho') || vanBan.includes('condo') || vanBan.includes('apartment')) return 'CHUNG_CU';
+  return '';
+}
+
+const LOAI_PHONG_OPTIONS = [
+  { value: 'CHUNG_CU', label: 'Chung cư' },
+  { value: 'CHUNG_CU_MINI', label: 'Chung cư mini' },
+  { value: 'GAC_XEP', label: 'Phòng gác xép' },
+  { value: 'STUDIO', label: 'Phòng studio' },
+];
 
 const FORM_MAC_DINH = {
   tieuDe: '',
   khuVucMongMuon: '',
+  loaiPhong: '',
   nganSachToiDa: '',
   gioiTinhUuTien: 'KHONG_YEU_CAU',
   ngayDuKienO: '',
+  lat: '',
+  lng: '',
   thoiQuenSinhHoat: '',
   moTaBanThan: '',
   soDienThoaiLienHe: '',
@@ -64,6 +130,8 @@ function chuyenSangForm(item, user) {
     ...item,
     nganSachToiDa: item.nganSachToiDa || '',
     ngayDuKienO: item.ngayDuKienO ? new Date(item.ngayDuKienO).toISOString().slice(0, 10) : '',
+    lat: item.toaDo?.lat ?? '',
+    lng: item.toaDo?.lng ?? '',
     thoiQuenSinhHoat: Array.isArray(item.thoiQuenSinhHoat)
       ? item.thoiQuenSinhHoat.join(', ')
       : item.thoiQuenSinhHoat || '',
@@ -82,8 +150,13 @@ export default function OGhep() {
 
   // Bộ lọc tìm kiếm
   const [tuKhoa, setTuKhoa] = useState('');
+  const [locTinhThanh, setLocTinhThanh] = useState('');
+  const [locPhuongXa, setLocPhuongXa] = useState('');
+  const [locLoaiPhong, setLocLoaiPhong] = useState('TAT_CA');
   const [locGioiTinh, setLocGioiTinh] = useState('TAT_CA');
   const [locNganSach, setLocNganSach] = useState('TAT_CA');
+  const [viewMode, setViewMode] = useState('list');
+  const tuKhoaDebounced = useDebounce(tuKhoa, 250);
 
   // Form đăng / cập nhật hồ sơ ở ghép
   const [moForm, setMoForm] = useState(false);
@@ -98,12 +171,12 @@ export default function OGhep() {
   const [thanhCong, setThanhCong] = useState('');
 
   // Tải danh sách ở ghép công khai; chỉ tải hồ sơ cá nhân nếu đã đăng nhập
-  async function taiDuLieu() {
+  const taiDuLieu = useCallback(async () => {
     setDangTai(true);
     setLoi('');
 
     try {
-      const listRes = await layDanhSachOGhepApi({ limit: 200 });
+      const listRes = await layDanhSachOGhepApi({ limit: 100 });
       const duLieu = listRes.data?.items || listRes.data || [];
       setDanhSach(Array.isArray(duLieu) ? duLieu : []);
     } catch (err) {
@@ -123,16 +196,21 @@ export default function OGhep() {
     }
 
     setDangTai(false);
-  }
+  }, [user]);
 
   useEffect(() => {
-    taiDuLieu();
-  }, [user]);
+    const timer = window.setTimeout(() => { void taiDuLieu(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [taiDuLieu]);
+
+  const coBoLoc = Boolean(tuKhoa || locTinhThanh || locPhuongXa || locLoaiPhong !== 'TAT_CA' || locGioiTinh !== 'TAT_CA' || locNganSach !== 'TAT_CA');
 
   // Lọc danh sách theo từ khóa, giới tính và ngân sách
   const danhSachLoc = useMemo(() => {
-    const kw = tuKhoa.trim().toLowerCase();
+    const kw = tuKhoaDebounced.trim().toLowerCase();
     return danhSach.filter((item) => {
+      if (!hoSoKhongGianPhuHop(item, locTinhThanh, locPhuongXa)) return false;
+      if (locLoaiPhong !== 'TAT_CA' && loaiPhongCuaHoSo(item) !== locLoaiPhong) return false;
       if (locGioiTinh !== 'TAT_CA' && item.gioiTinhUuTien !== locGioiTinh) {
         return false;
       }
@@ -159,7 +237,7 @@ export default function OGhep() {
 
       return chuoiTim.includes(kw);
     });
-  }, [danhSach, tuKhoa, locGioiTinh, locNganSach]);
+  }, [danhSach, tuKhoaDebounced, locTinhThanh, locPhuongXa, locLoaiPhong, locGioiTinh, locNganSach]);
 
   // Chưa đăng nhập thì chuyển sang trang Đăng nhập; đã đăng nhập thì mở form
   function batDauChinhSua() {
@@ -188,6 +266,10 @@ export default function OGhep() {
       setLoi('Vui lòng nhập tiêu đề tin và khu vực mong muốn ở ghép.');
       return;
     }
+    if ((form.lat === '') !== (form.lng === '')) {
+      setLoi('Để ghim vị trí trên bản đồ, hãy nhập cả vĩ độ và kinh độ.');
+      return;
+    }
 
     setDangLuu(true);
     setLoi('');
@@ -205,6 +287,7 @@ export default function OGhep() {
         .filter(Boolean),
       moTaBanThan: form.moTaBanThan.trim(),
       soDienThoaiLienHe: form.soDienThoaiLienHe.trim(),
+      toaDo: { lat: form.lat, lng: form.lng },
       trangThai: form.trangThai,
     };
 
@@ -245,8 +328,12 @@ export default function OGhep() {
   }
 
   return (
-    <section className="page">
-      <PageHeader
+    <>
+      <PublicNavbar active="roommates" />
+      <section className="page discovery-page">
+      <DiscoveryHeader
+        icon={Users}
+        eyebrow="KẾT NỐI CỘNG ĐỒNG"
         title="Tìm bạn ở ghép"
         description="Đăng hồ sơ nhu cầu chia sẻ phòng trọ và kết nối với sinh viên, người đi làm phù hợp khu vực."
         actions={
@@ -362,6 +449,20 @@ export default function OGhep() {
               </label>
 
               <label className="field-label">
+                Loại phòng mong muốn
+                <select
+                  className="select"
+                  value={form.loaiPhong}
+                  onChange={(e) => capNhatTruong('loaiPhong', e.target.value)}
+                >
+                  <option value="">Chưa chọn</option>
+                  {LOAI_PHONG_OPTIONS.map((loai) => (
+                    <option key={loai.value} value={loai.value}>{loai.label}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="field-label">
                 Yêu cầu giới tính bạn ở ghép
                 <select
                   className="select"
@@ -381,6 +482,34 @@ export default function OGhep() {
                   type="date"
                   value={form.ngayDuKienO}
                   onChange={(e) => capNhatTruong('ngayDuKienO', e.target.value)}
+                />
+              </label>
+
+              <label className="field-label">
+                Vĩ độ bản đồ (tùy chọn)
+                <input
+                  className="field"
+                  type="number"
+                  min={-90}
+                  max={90}
+                  step="any"
+                  placeholder="21.0285"
+                  value={form.lat}
+                  onChange={(e) => capNhatTruong('lat', e.target.value)}
+                />
+              </label>
+
+              <label className="field-label">
+                Kinh độ bản đồ (tùy chọn)
+                <input
+                  className="field"
+                  type="number"
+                  min={-180}
+                  max={180}
+                  step="any"
+                  placeholder="105.8542"
+                  value={form.lng}
+                  onChange={(e) => capNhatTruong('lng', e.target.value)}
                 />
               </label>
 
@@ -443,41 +572,92 @@ export default function OGhep() {
         </section>
       )}
 
-      {/* Thanh bộ lọc tìm kiếm */}
-      <div className="og-toolbar">
-        <div className="og-search-box">
-          <Search size={15} className="og-search-icon" />
+      {/* Bộ lọc tìm bạn ở ghép */}
+      <section className="discovery-filters discovery-filters--roommates" aria-label="Bộ lọc tìm bạn ở ghép">
+        <div className="discovery-filters__heading">
+          <div>
+            <span className="discovery-filters__eyebrow">TÌM NGƯỜI Ở GHÉP</span>
+            <h2>Tìm người phù hợp với bạn</h2>
+            <p>Lọc hồ sơ theo khu vực, loại phòng, giới tính ưu tiên và ngân sách.</p>
+          </div>
+          <span className="discovery-filters__result">
+            <strong>{danhSachLoc.length}</strong> hồ sơ phù hợp
+          </span>
+        </div>
+
+        <div className="discovery-filters__search">
+          <Search size={16} className="discovery-filters__search-icon" aria-hidden="true" />
           <input
             type="text"
-            className="field og-search-input"
+            className="field"
+            aria-label="Tìm theo khu vực, thói quen hoặc tiêu đề"
             placeholder="Tìm theo khu vực (Mỗ Lao, Hà Đông...), thói quen, tiêu đề..."
             value={tuKhoa}
             onChange={(e) => setTuKhoa(e.target.value)}
           />
         </div>
 
-        <select
-          className="select og-filter-select"
-          value={locGioiTinh}
-          onChange={(e) => setLocGioiTinh(e.target.value)}
-        >
-          <option value="TAT_CA">Tất cả giới tính</option>
-          <option value="NAM">Nam</option>
-          <option value="NU">Nữ</option>
-          <option value="KHONG_YEU_CAU">Không yêu cầu</option>
-        </select>
+        <div className="discovery-filters__grid discovery-filters__grid--five">
+          <DiscoveryLocationFilters
+            province={locTinhThanh}
+            ward={locPhuongXa}
+            onProvinceChange={setLocTinhThanh}
+            onWardChange={setLocPhuongXa}
+          />
+          <label className="discovery-filters__field">
+            <span>Loại phòng</span>
+            <select className="select" value={locLoaiPhong} onChange={(e) => setLocLoaiPhong(e.target.value)}>
+              <option value="TAT_CA">Tất cả loại phòng</option>
+              {LOAI_PHONG_OPTIONS.map((loai) => (
+                <option key={loai.value} value={loai.value}>{loai.label}</option>
+              ))}
+            </select>
+          </label>
+          <label className="discovery-filters__field">
+            <span>Giới tính ưu tiên</span>
+            <select className="select" value={locGioiTinh} onChange={(e) => setLocGioiTinh(e.target.value)}>
+              <option value="TAT_CA">Tất cả giới tính</option>
+              <option value="NAM">Nam</option>
+              <option value="NU">Nữ</option>
+              <option value="KHONG_YEU_CAU">Không yêu cầu</option>
+            </select>
+          </label>
+          <label className="discovery-filters__field">
+            <span>Ngân sách mỗi người</span>
+            <select className="select" value={locNganSach} onChange={(e) => setLocNganSach(e.target.value)}>
+              <option value="TAT_CA">Mọi mức ngân sách</option>
+              <option value="DUOI_2TR">Dưới 2 triệu / người</option>
+              <option value="2_DEN_3_5TR">2 - 3.5 triệu / người</option>
+              <option value="TREN_3_5TR">Trên 3.5 triệu / người</option>
+            </select>
+          </label>
+        </div>
 
-        <select
-          className="select og-filter-select"
-          value={locNganSach}
-          onChange={(e) => setLocNganSach(e.target.value)}
-        >
-          <option value="TAT_CA">Mọi mức ngân sách</option>
-          <option value="DUOI_2TR">Dưới 2 triệu / người</option>
-          <option value="2_DEN_3_5TR">2 - 3.5 triệu / người</option>
-          <option value="TREN_3_5TR">Trên 3.5 triệu / người</option>
-        </select>
-      </div>
+        <div className="discovery-filters__footer">
+          <button
+            type="button"
+            className="button discovery-filters__reset"
+            disabled={!coBoLoc}
+            onClick={() => {
+              setTuKhoa('');
+              setLocTinhThanh('');
+              setLocPhuongXa('');
+              setLocLoaiPhong('TAT_CA');
+              setLocGioiTinh('TAT_CA');
+              setLocNganSach('TAT_CA');
+            }}
+          >
+            <RotateCcw size={13} /> Xóa bộ lọc
+          </button>
+          <div className="discovery-filters__view">
+            <span className="discovery-filters__view-label">Hiển thị</span>
+            <div className="segmented" aria-label="Kiểu hiển thị hồ sơ">
+              <button type="button" className={viewMode === 'list' ? 'is-active' : ''} aria-pressed={viewMode === 'list'} onClick={() => setViewMode('list')}><List size={14} /> Danh sách</button>
+              <button type="button" className={viewMode === 'map' ? 'is-active' : ''} aria-pressed={viewMode === 'map'} onClick={() => setViewMode('map')}><Map size={14} /> Bản đồ</button>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Danh sách hồ sơ tìm bạn ở ghép */}
       <section className="panel">
@@ -496,7 +676,7 @@ export default function OGhep() {
             <EmptyState
               title="Chưa tìm thấy hồ sơ ở ghép phù hợp"
               detail={
-                tuKhoa || locGioiTinh !== 'TAT_CA' || locNganSach !== 'TAT_CA'
+                tuKhoa || locTinhThanh || locPhuongXa || locGioiTinh !== 'TAT_CA' || locNganSach !== 'TAT_CA'
                   ? 'Thử nới lỏng bộ lọc khu vực hoặc mức ngân sách để xem thêm hồ sơ.'
                   : 'Chưa có tin tìm bạn ở ghép nào. Hãy là người đầu tiên đăng tin!'
               }
@@ -512,6 +692,12 @@ export default function OGhep() {
                 )
               }
             />
+          ) : viewMode === 'map' ? (
+            <div className="og-map-wrap">
+              <Suspense fallback={<div className="stay-map-empty">Đang tải bản đồ…</div>}>
+                <MapView items={danhSachLoc} label="Bản đồ hồ sơ tìm bạn ở ghép" />
+              </Suspense>
+            </div>
           ) : (
             <div className="og-grid">
               {danhSachLoc.map((item) => {
@@ -564,6 +750,11 @@ export default function OGhep() {
                             <MapPin size={12} /> {item.khuVucMongMuon}
                           </span>
                         )}
+                        {loaiPhongCuaHoSo(item) && (
+                          <span className="og-tag">
+                            {LOAI_PHONG_OPTIONS.find((loai) => loai.value === loaiPhongCuaHoSo(item))?.label || 'Loại phòng khác'}
+                          </span>
+                        )}
                         {Number(item.nganSachToiDa) > 0 && (
                           <span className="og-tag og-tag--budget">
                             Tối đa {formatMoney(item.nganSachToiDa)}
@@ -612,6 +803,7 @@ export default function OGhep() {
           )}
         </div>
       </section>
-    </section>
+      </section>
+    </>
   );
 }
