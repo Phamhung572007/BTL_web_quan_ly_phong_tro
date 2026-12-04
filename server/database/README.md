@@ -1,8 +1,8 @@
-# Bộ dữ liệu demo MongoDB Atlas
+# Ghi chú dữ liệu tham khảo
 
-Dữ liệu demo hiện được lưu trên MongoDB Atlas. Snapshot JSON cục bộ đã được gỡ khỏi repository để tránh lưu thêm một bản sao. Backend kết nối Atlas bằng `MONGODB_URI` và `MONGODB_DATABASE` trong `server/.env`.
+Tài liệu này ghi lại cấu trúc collection và một số mức giá tham khảo cho dữ liệu mẫu; nó không cho biết database Atlas hiện tại đang chứa dữ liệu gì. Repository không có snapshot để tự nạp dữ liệu, và ứng dụng không tự tạo tài khoản demo. Backend kết nối tới database được cấu hình bằng `MONGODB_URI` và `MONGODB_DATABASE` trong môi trường chạy.
 
-Tất cả tài khoản, email `example.invalid`, số điện thoại, CCCD, hợp đồng, chỉ số và giao dịch là **dữ liệu giả lập**. Tin đăng, hồ sơ và nội dung đều được đánh dấu `[DEMO]` hoặc mô tả là dữ liệu mẫu. Không dùng dữ liệu nhận dạng giả này cho vận hành thật.
+Các tài khoản, email `example.invalid`, số điện thoại, CCCD, hợp đồng, chỉ số và giao dịch được nhắc đến trong tài liệu/dữ liệu mẫu là **giả lập**, không đại diện cho các bản ghi hiện có trên Atlas. Giá bên dưới chỉ để tham khảo; hãy kiểm tra biểu giá thực tế trước khi lập hóa đơn.
 
 ## Biểu giá và cách tính điện nước
 

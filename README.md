@@ -49,46 +49,11 @@ npm run dev
 
 Mở URL Vite hiển thị trong terminal, thường là `http://localhost:5173`. Backend mặc định chạy tại `http://localhost:5000`; kiểm tra API bằng `http://localhost:5000/api/health`.
 
-## Tài khoản demo
+## Tài khoản
 
-Nhóm chưa tạo và kiểm tra tài khoản demo, vì vậy email và mật khẩu được để trống. Bổ sung thông tin sau khi nhóm tạo tài khoản và xác nhận đăng nhập thành công. Không ghi tài khoản cá nhân hoặc thông tin database vào đây.
+Ứng dụng không kèm tài khoản mặc định và không tự nạp tài khoản demo. Người dùng tạo tài khoản thật qua chức năng đăng ký trên website; tài khoản được lưu vào MongoDB mà backend đang cấu hình. Đăng ký công khai hiện hỗ trợ vai trò chủ trọ (`CHU_TRO`) và người thuê (`KHACH_THUE`). Vai trò quản trị (`ADMIN`) không thể tự chọn khi đăng ký và cần được cấp riêng nếu dự án cần dùng.
 
-| Vai trò | Email | Mật khẩu |
-|---|---|---|
-| Chủ trọ (`CHU_TRO`) |  |  |
-| Người thuê (`KHACH_THUE`) |  |  |
-| Quản trị (`ADMIN`) |  |  |
-
-Seed script chỉ tạo hoặc cập nhật tài khoản sau khi nhóm điền thông tin demo trong `server/.env.demo`; script không xóa dữ liệu. Để đăng nhập, backend đang chạy cũng cần trỏ tới cùng database `staysync_demo`.
-
-## Nạp tài khoản demo (seed)
-
-1. Tạo `server/.env.demo` từ mẫu:
-
-   ```powershell
-   Copy-Item server/.env.demo.example server/.env.demo
-   ```
-
-2. Mở `server/.env.demo`, điền URI MongoDB dành cho demo, đặt database và xác nhận seed:
-
-   ```dotenv
-   MONGODB_DATABASE=staysync_demo
-   ALLOW_DEMO_SEED=YES
-   ```
-
-   Điền `DEMO_CHU_TRO_EMAIL`, `DEMO_CHU_TRO_PASSWORD`, `DEMO_CHU_TRO_PHONE` và các biến `DEMO_KHACH_THUE_*`, `DEMO_ADMIN_*` trong file đó. Seed script từ chối chạy nếu thiếu thông tin tài khoản, tên database không đúng `staysync_demo` hoặc chưa bật xác nhận. Không dùng URI trỏ đến database production/dữ liệu thật.
-
-3. Tại thư mục gốc, chạy lệnh sau **sau khi đã tạo database demo và điền đủ các biến tài khoản**:
-
-   ```powershell
-   cd server
-   npm ci
-   npm run seed:demo
-   ```
-
-`server/.env.demo` bị Git bỏ qua. Không đưa URI MongoDB thật lên GitHub.
-
-Để đăng nhập các tài khoản này trên bản chạy local, cấu hình `MONGODB_DATABASE=staysync_demo` trong `server/.env` và dùng cùng MongoDB cluster đã khai báo ở `server/.env.demo`. Backend đọc `server/.env`, còn seed script chỉ đọc `server/.env.demo`.
+Các thay đổi trong repository không xóa hoặc sửa tài khoản hay dữ liệu đã có trên MongoDB Atlas.
 
 ## Các chức năng chính
 
