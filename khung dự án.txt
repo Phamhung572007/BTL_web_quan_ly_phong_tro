@@ -3,7 +3,7 @@ CẤU TRÚC DỰ ÁN WEB QUẢN LÝ PHÒNG TRỌ
 
 Thư mục gốc: BTL_web_quan_ly_phong_tro
 
-frontend/
+client/
 ├── src/
 │   ├── assets/icons/             Biểu tượng giao diện
 │   ├── components/               ChuTroLayout, PublicNavbar, DiscoveryHeader,
@@ -41,7 +41,7 @@ frontend/
 ├── package.json
 └── package-lock.json
 
-backend/
+server/
 ├── config/                       Kết nối MongoDB bằng Mongoose
 ├── controllers/                  bang_tin, dang_nhap, danh_gia, day_tro,
 │                                   dich_vu, dien_nuoc, hoa_don, hop_dong,
@@ -90,7 +90,7 @@ CÁC LUỒNG CHÍNH
 - Loại phòng được lưu trong hồ sơ phòng trọ và được dùng khi tìm kiếm tin.
   Địa chỉ tin đăng lấy từ địa chỉ dãy trọ chứa phòng.
 - Frontend gọi backend qua VITE_API_URL; backend đọc cấu hình MongoDB Atlas
-  và cổng chạy từ backend/.env. Chỉ commit các file .env.example.
+  và cổng chạy từ server/.env. Chỉ commit các file .env.example.
 
 GHI CHÚ GIAO DIỆN
 -----------------

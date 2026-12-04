@@ -13,7 +13,7 @@
 **Địa chỉ Backend:**
 
 Mặc định: `http://localhost:5000/api`. Backend đổi cổng bằng biến `PORT`;
-Frontend chọn địa chỉ API bằng `VITE_API_URL` trong `frontend/.env`.
+Frontend chọn địa chỉ API bằng `VITE_API_URL` trong `client/.env`.
 
 Endpoint kiểm tra dịch vụ: `GET /api/health`. Endpoint này trả mã `503` nếu
 backend chưa kết nối được cơ sở dữ liệu.
@@ -39,7 +39,7 @@ backend chưa kết nối được cơ sở dữ liệu.
 - `/phong-tro-trong` trả về phòng còn trống; `/tin-dang` trả về tin công khai đã đăng. Dùng đúng một endpoint cho mỗi mục đích, không tạo route tìm kiếm trùng lặp.
 - Mặc định endpoint quản trị cần đăng nhập và kiểm tra vai trò. Endpoint công khai chỉ trả dữ liệu tin đã đăng; dữ liệu riêng tư chỉ trả cho chủ thể hoặc người có quyền.
 - Frontend gửi JWT trong header `Authorization: Bearer <token>`. Middleware xác thực do Thành viên 3 sở hữu phải gắn tài khoản đã xác thực vào `req.user` (có `_id` và `vaiTro`) trước khi gọi API cần đăng nhập. Guard của Hùng kiểm tra vai trò `CHU_TRO` cho các API quản trị; không truyền `chuTroId` từ client để xác định quyền sở hữu.
-- Middleware `xacThuc` và `phanQuyen` hiện được export từ `backend/middleware/xac_thuc.js`; các helper quyền dùng chung được khai báo trong `backend/routes/hung_route_helpers.js`. Middleware phân quyền không thay cho bước kiểm tra quyền sở hữu tài nguyên trong controller.
+- Middleware `xacThuc` và `phanQuyen` hiện được export từ `server/middleware/xac_thuc.js`; các helper quyền dùng chung được khai báo trong `server/routes/hung_route_helpers.js`. Middleware phân quyền không thay cho bước kiểm tra quyền sở hữu tài nguyên trong controller.
 - Request và response dùng JSON, trừ upload ảnh dùng `multipart/form-data`. Response thống nhất các trường `success`, `message`, `data`; danh sách có thể thêm `meta` cho phân trang.
 
 Ví dụ response thành công:
@@ -95,11 +95,11 @@ Response danh sách giữ `data` là mảng và thêm `meta` gồm `page`, `limi
 | PUT | `/doi-mat-khau` | Đổi mật khẩu |
 | POST | `/dang-xuat` | Đăng xuất |
 
-Đăng ký gửi lần lượt hai yêu cầu: `/dang-ky/gui-ma` nhận `hoTen`, `email`, `matKhau`, `soDienThoai`, `vaiTro`; `/dang-ky/xac-minh` nhận `email`, `maXacMinh` (6 chữ số). Tài khoản chỉ được tạo sau khi email được xác minh. Backend cần cấu hình SMTP và `EMAIL_OTP_SECRET` trong `backend/.env`.
+Đăng ký gửi lần lượt hai yêu cầu: `/dang-ky/gui-ma` nhận `hoTen`, `email`, `matKhau`, `soDienThoai`, `vaiTro`; `/dang-ky/xac-minh` nhận `email`, `maXacMinh` (6 chữ số). Tài khoản chỉ được tạo sau khi email được xác minh. Backend cần cấu hình SMTP và `EMAIL_OTP_SECRET` trong `server/.env`.
 
 ### Hợp đồng đăng nhập và tài khoản hiện tại cho Frontend
 
-Khi đăng nhập thành công, `data` phải có JWT và hồ sơ người dùng. Frontend gọi `setSession(response)` trong `frontend/src/contexts/AuthContext.jsx`; token được lưu dưới khóa `accessToken` và gửi ở header `Authorization: Bearer <token>`.
+Khi đăng nhập thành công, `data` phải có JWT và hồ sơ người dùng. Frontend gọi `setSession(response)` trong `client/src/contexts/AuthContext.jsx`; token được lưu dưới khóa `accessToken` và gửi ở header `Authorization: Bearer <token>`.
 
 Ví dụ response `POST /dang-nhap`:
 

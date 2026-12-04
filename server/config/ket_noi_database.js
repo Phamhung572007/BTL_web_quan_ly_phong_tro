@@ -15,7 +15,7 @@ async function ketNoiDatabase() {
 
   const uri = process.env.MONGODB_URI;
   if (!uri) {
-    throw new Error('Thiếu MONGODB_URI. Hãy cấu hình biến này trong backend/.env.');
+    throw new Error('Thiếu MONGODB_URI. Hãy cấu hình biến này trong server/.env.');
   }
 
   ketNoiDangChay = mongoose.connect(uri, {

@@ -88,7 +88,7 @@ const guiMaDangKy = async (req, res, next) => {
     if (!process.env.EMAIL_OTP_SECRET || process.env.EMAIL_OTP_SECRET.length < 32) {
       return guiThatBai(res, {
         statusCode: 503,
-        message: 'Máy chủ cần cấu hình EMAIL_OTP_SECRET dài tối thiểu 32 ký tự trong backend/.env.',
+        message: 'Máy chủ cần cấu hình EMAIL_OTP_SECRET dài tối thiểu 32 ký tự trong server/.env.',
       });
     }
 
@@ -137,7 +137,7 @@ const guiMaDangKy = async (req, res, next) => {
       return guiThatBai(res, {
         statusCode: laChuaCauHinh ? 503 : 502,
         message: laChuaCauHinh
-          ? 'Máy chủ chưa cấu hình email. Hãy thêm thông tin SMTP vào backend/.env.'
+          ? 'Máy chủ chưa cấu hình email. Hãy thêm thông tin SMTP vào server/.env.'
           : 'Chưa gửi được email xác minh. Hãy kiểm tra cấu hình email rồi thử lại.',
       });
     }
@@ -177,7 +177,7 @@ const xacMinhDangKy = async (req, res, next) => {
     if (!process.env.EMAIL_OTP_SECRET || process.env.EMAIL_OTP_SECRET.length < 32) {
       return guiThatBai(res, {
         statusCode: 503,
-        message: 'Máy chủ cần cấu hình EMAIL_OTP_SECRET dài tối thiểu 32 ký tự trong backend/.env.',
+        message: 'Máy chủ cần cấu hình EMAIL_OTP_SECRET dài tối thiểu 32 ký tự trong server/.env.',
       });
     }
 

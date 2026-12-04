@@ -1,6 +1,6 @@
 # Bộ dữ liệu demo MongoDB Atlas
 
-Dữ liệu demo hiện được lưu trên MongoDB Atlas. Snapshot JSON cục bộ đã được gỡ khỏi repository để tránh lưu thêm một bản sao. Backend kết nối Atlas bằng `MONGODB_URI` và `MONGODB_DATABASE` trong `backend/.env`.
+Dữ liệu demo hiện được lưu trên MongoDB Atlas. Snapshot JSON cục bộ đã được gỡ khỏi repository để tránh lưu thêm một bản sao. Backend kết nối Atlas bằng `MONGODB_URI` và `MONGODB_DATABASE` trong `server/.env`.
 
 Tất cả tài khoản, email `example.invalid`, số điện thoại, CCCD, hợp đồng, chỉ số và giao dịch là **dữ liệu giả lập**. Tin đăng, hồ sơ và nội dung đều được đánh dấu `[DEMO]` hoặc mô tả là dữ liệu mẫu. Không dùng dữ liệu nhận dạng giả này cho vận hành thật.
 
@@ -34,7 +34,7 @@ Giá nước khác nhau theo địa phương:
 
 Ví dụ nước Hà Nội 17 m³: 10×8.500 + 7×9.900 = **154.300 đồng**, chưa VAT và phí môi trường nước thải. Giá TP.HCM trong demo là giá nước sạch; VAT và phí thoát nước/xử lý nước thải được tính riêng theo thông báo của đơn vị cấp nước. Biểu giá thực tế còn phụ thuộc nhà cung cấp, định mức đã đăng ký và hóa đơn địa phương.
 
-Mỗi document điện/nước lưu biểu giá nguồn trong `bacGia`, hệ số định mức, số người và kết quả từng bậc trong `chiTietBac`. Hóa đơn lưu bản chụp phép tính tại thời điểm lập hóa đơn. Phép tính dùng chung nằm trong `backend/services/tinh_tien_bac_thang.js`; hóa đơn giữ lại chi tiết để không đổi khi biểu giá về sau thay đổi.
+Mỗi document điện/nước lưu biểu giá nguồn trong `bacGia`, hệ số định mức, số người và kết quả từng bậc trong `chiTietBac`. Hóa đơn lưu bản chụp phép tính tại thời điểm lập hóa đơn. Phép tính dùng chung nằm trong `server/services/tinh_tien_bac_thang.js`; hóa đơn giữ lại chi tiết để không đổi khi biểu giá về sau thay đổi.
 
 ## Nguồn biểu giá
 

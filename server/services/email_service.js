@@ -1,7 +1,7 @@
 const nodemailer = require('nodemailer');
 
 function taoLoiCauHinh() {
-  const error = new Error('Thiếu cấu hình SMTP trong backend/.env.');
+  const error = new Error('Thiếu cấu hình SMTP trong server/.env.');
   error.code = 'EMAIL_SMTP_CHUA_CAU_HINH';
   return error;
 }

@@ -30,7 +30,7 @@ coverage/
 
 # Local uploads and database files
 uploads/
-backend/uploads/
+server/uploads/
 data/
 *.sqlite
 *.sqlite3
